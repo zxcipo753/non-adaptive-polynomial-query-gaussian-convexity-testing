@@ -1,11 +1,11 @@
 \documentclass[11pt,letterpaper]{article}
-\usepackage[margin=1.1in]{geometry}
-\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage[margin=1.08in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,array}
 \usepackage[hidelinks,bookmarksnumbered]{hyperref}
 \hypersetup{
-  pdftitle={Non-Adaptive Polynomial-Query Testing of Exact Convexity Under the Standard Gaussian Measure},
+  pdftitle={Subquartic Membership Queries and One-Sided Certificates for Gaussian Convexity},
   pdfauthor={Qian Peng and Peiwei Wu},
-  pdfsubject={Property testing of measurable sets by membership queries}}
+  pdfsubject={Testing exact convexity under standard Gaussian measure}}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
@@ -22,8 +22,18 @@
 \newcommand{\KL}{\operatorname{KL}}
 \newcommand{\Div}{\operatorname{div}}
 \newcommand{\Sym}{\operatorname{Sym}}
-\newcommand{\clip}{\operatorname{clip}}
-\newcommand{\reps}{\operatorname{reps}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\ball}{\overline B_2^n}
+\newcommand{\loss}{\psi_m}
+\newcommand{\cost}{\mathsf{C}}
+\newcommand{\Poly}{\mathcal{P}}
+\newcommand{\HH}{\mathcal{H}}
+\newcommand{\LL}{\mathcal{L}}
+\newcommand{\BM}{B_{\mathrm{bd}}}
+\newcommand{\BV}{B_{\mathrm{hom}}}
+\newcommand{\depthRaw}{d_{\mathrm{raw}}}
+\newcommand{\depthHom}{d_{\mathrm{hom}}}
+\newcommand{\ceil}[1]{\left\lceil #1\right\rceil}
 \newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
 \newcommand{\doi}[2]{\href{https://doi.org/#1}{#2}}
 \setlength{\emergencystretch}{1.5em}
@@ -32,165 +42,192 @@
 \clubpenalty=10000
 \raggedbottom
 
-\title{Non-Adaptive Polynomial-Query Testing of Exact Convexity Under the Standard Gaussian Measure}
-\author{Qian Peng\thanks{Corresponding author. Email: \texttt{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
+\title{Subquartic Membership Queries and\\One-Sided Certificates for Gaussian Convexity}
+\author{Qian Peng\thanks{Corresponding author. Email: \texttt{qianpeng@student.unimelb.edu.au}} \and Peiwei Wu}
 \date{December 29, 2026}
-
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We give a non-adaptive, two-sided tester for the standard Gaussian convexity
-testing problem. It accepts a convex set and rejects a measurable set at
-Gaussian symmetric-difference distance at least $\eps$ from every convex
-set, each with probability at least $0.96$. The standard promise requires
-exact convexity in the yes case and gives no positive tolerance. The tester
-uses $O(n^{84}\eps^{-45}\log^2(2n/\eps))$ membership queries at arbitrary
-real points, with exact continuous sampling and real arithmetic. There is
-no finite-precision rounding guarantee. For fixed proximity the bound is
-polynomial in the dimension. Its exponents are of theoretical interest
-only, and the optimal query rate remains open.
-
-The tester averages the length of the excluded scales along perturbed
-rays. For a convex set and a suitable anchor this recovers a smoothed
-gauge. For arbitrary sets a label check controls the information lost in
-averaging. The key analytic estimate bounds the distance in $L^1$ to
-convex functions by the root mean square Frobenius norm of the negative
-part of the Hessian under a Gaussian conditioned on a compact convex
-domain.
+We study how many membership queries suffice to distinguish a convex set
+in $\R^n$ from a measurable set at Gaussian distance at least $\eps$ from
+every convex set. Write $\ell=\log(2n/\eps)$. We give two-sided tests using
+$O(n^{15/4}\eps^{-16}\ell^7)$ non-adaptive queries or
+$O(n^{7/2}\eps^{-16}\ell^8)$ adaptive queries. An adaptive one-sided test
+uses $O(n^{7/2}\eps^{-16}\ell^{13})$ queries. Every rejection by this test
+expresses a queried negative point as a convex combination of queried
+positive points. The tests estimate an entire smoothed Hessian from paired
+ray observations at several precisions. For the one-sided test, a heat
+equation identity turns excess local variance into a search for a pair
+of rays witnessing a violation. The queries use exact real points. If all
+queries on the empty input lie almost surely in a common Gaussian null set,
+testing is impossible even against compact far inputs for $0<\eps<1/2$.
 \end{abstract}
 
 \section{Introduction}
 
-Suppose an oracle tells us whether a point in $\R^n$ belongs to a set $S$.
-How much can we gain by choosing the points ourselves if all queries must
-be fixed before we see a single label? For convexity under Gaussian measure
-the distinction is substantial. At sufficiently small fixed proximity,
-independent labeled Gaussian samples require exponential dependence on
-$\sqrt n$ even with two-sided error. We show that a suitably correlated
-list of membership queries has polynomial length.
+A finite transcript of membership queries can rule out convexity in just
+one way. Some negatively labeled point must lie in the convex hull of
+the positively labeled points. Otherwise that hull itself explains the
+transcript. In one dimension the witness is a negative point between two
+positives. In high dimension a small witness still suffices, but finding
+its points can be expensive. We show how to find them with polynomially
+many queries under Gaussian measure.
 
-Let $\gamma=N(0,I_n)$, with Lebesgue density $\phi$. Denote by $\Cvx$ the
-family of convex subsets of $\R^n$, including the empty set, and put
+Let $\gamma=N(0,I_n)$ with density $\phi_n$, and let $\Cvx$ consist of all
+convex subsets of $\R^n$, including the empty set. We use the completed
+Gaussian measure. A convex set lies in a proper affine subspace or differs
+from its interior by a subset of a null boundary. For a fixed measurable
+$S\subseteq\R^n$, put
 \[
- d_\gamma(S,\Cvx)=\inf_{K\in\Cvx}\gamma(S\mathbin{\triangle}K).
+ d_\gamma(S,\Cvx)=\inf_{K\in\Cvx}\gamma(S\mathbin{\triangle}K),
+ \qquad \ell=\log(2n/\eps).
 \]
-Here $\triangle$ denotes symmetric difference. We use the completed Gaussian measure. Convex sets are measurable in this
-sense, since a convex set is either contained in a proper affine subspace
-or differs from its interior by a subset of a null boundary.
+A query at $x\in\R^n$ returns the bit $\ind_S(x)$. We assume exact
+continuous sampling, real arithmetic, square roots and comparisons.
+The cost is the worst-case number of membership calls. No interior
+point, integration oracle or optimization oracle is supplied.
+
+Throughout, $n\ge1$ and $0<\eps\le1$. The two promises are exact
+convexity and $d_\gamma(S,\Cvx)\ge\eps$, which we call $\eps$-farness.
+The logarithm is natural unless a base is shown.
 
 \newpage
-\begin{theorem}\label{thm:tester}
-For $n\ge1$ and $0<\eps\le1$, there is a randomized non-adaptive,
-two-sided tester with membership access to any measurable $S\subseteq\R^n$.
-If $S$ is convex, the tester accepts with probability at least $0.96$.
-If $d_\gamma(S,\Cvx)\ge\eps$, it rejects with probability at least $0.965$.
-Its worst-case number of queries is
+\subsection{Main results}
+
+\begin{theorem}[Non-adaptive two-sided testing]\label{thm:non}
+There is a randomized tester that fixes its entire query list before
+receiving any labels and uses $O(n^{15/4}\eps^{-16}\ell^7)$ queries.
+It accepts every convex input with probability at least $0.99$ and
+rejects every $\eps$-far input with probability at least $0.99$.
+\end{theorem}
+
+\begin{theorem}[Adaptive two-sided testing]\label{thm:two}
+An adaptive randomized tester achieves the same two guarantees with
+$O(n^{7/2}\eps^{-16}\ell^8)$ queries.
+\end{theorem}
+
+\begin{theorem}[Adaptive one-sided testing]\label{thm:one}
+An adaptive randomized tester uses $O(n^{7/2}\eps^{-16}\ell^{13})$ queries,
+always accepts convex inputs and rejects every $\eps$-far input with
+probability at least $0.99$. On every rejection, for the query sequence
+$(x_i)$, it returns indices $i_-,i_1,\ldots,i_k$ and coefficients
+$\omega_1,\ldots,\omega_k$ such that $k\le n+1$ and
 \[
- O\!\left(n^{84}\eps^{-45}\log^2(2n/\eps)\right).
+ \ind_S(x_{i_-})=0,\qquad \ind_S(x_{i_j})=1,\qquad
+ \omega_j\ge0,\qquad \sum_j\omega_j=1,\qquad
+ x_{i_-}=\sum_j\omega_jx_{i_j}.
 \]
 \end{theorem}
 
-This is the standard testing problem, with exact convexity in the yes
-case. There is no positive yes tolerance. The tester makes membership queries at arbitrary
-real points $x$, each returning the single bit $\ind_S(x)$. We assume
-exact continuous sampling, real arithmetic and comparisons. In particular
-a query can lie arbitrarily far from the origin. We give no finite-precision
-rounding guarantee. For fixed proximity the query count is polynomial in
-$n$, hence $2^{o(\sqrt n)}$. The exponents are purely theoretical.
-Even for $n=1$ and $\eps=1/2$, the explicit budget in \eqref{eq:cost}
-exceeds $7\cdot10^{133}$ calls. The optimal query rate remains open.
+The results allow arbitrary measurable far inputs, including sets whose
+labels reverse repeatedly along a ray. The distinction between drawing a
+real point and describing one exactly by a finite string is essential.
 
-\subsection{The role of the promise and the oracle}
+\begin{theorem}[Null-set obstruction]\label{thm:null}
+Suppose that on the all-zero transcript a tester's queries lie almost
+surely in a common Gaussian null set. For each $0<\eps<1/2$ there is a
+compact $S$ with $d_\gamma(S,\Cvx)>\eps$ on which the transcript law
+is identical to that on the empty set. Thus both errors cannot be below
+$1/2$. This applies in particular to adaptive exact point queries encoded
+by finite strings under a fixed decoding rule, even at variable precision.
+\end{theorem}
 
-Chen, Freilich, Servedio and Sun~\cite[Theorems 3 and 4]{CFSS}
-(APPROX/RANDOM 2017) gave a two-sided sample upper bound of
-$n^{O(\sqrt n/\eps^2)}$ and a lower bound of $2^{\Omega(\sqrt n)}$ for
-sufficiently small constant $\eps$. A membership tester can simulate
-their sample oracle. Our algorithm additionally requests labels along
-rays determined by common random anchors and centers. The sample lower
-bound places no restriction on such a design.
+The threshold is sharp because no input is $1/2$-far
+(Section~\ref{sec:limits}). The upper bounds have large constants and
+give no practical running-time or positive-tolerance guarantee. To reduce
+either two-sided error to $\alpha\in(0,1/2)$, take an odd number
+$k\ge3\log(1/\alpha)$ of independent copies and vote by majority.
+Hoeffding's bound~\cite{Hoeffding} gives $\exp(-2k(0.49)^2)\le\alpha$,
+and all non-adaptive lists can be drawn together. For one-sided error,
+reject on any certificate in $\ceil{\log(1/\alpha)/\log 100}$ independent
+runs.
 
-Chen, De, Nadimpalli, Servedio and Waingarten~\cite[Theorems 1--3]{CDNSW}
-(SODA 2025) proved three query lower bounds. Their Theorem 1 gives
-$n^{\Omega(1)}$ for one-sided testers at a constant proximity, even
-allowing adaptation. Their Theorem 2 gives $2^{\Omega(n^{1/4})}$ for
-non-adaptive two-sided \emph{tolerant} testing at some constants
-$0<\eps_1<\eps_2<1/2$. In that problem a tester must also accept sets
-within $\eps_1$ of convexity. Their Theorem 3 concerns the standard
-non-adaptive two-sided problem of Theorem~\ref{thm:tester}. For each
-constant $c>0$ it gives a lower bound of $n^{1/4-c}$ at a corresponding
-constant proximity $\eps_c>0$. Our upper bound uses exact convexity to
-identify a radial integral with a gauge. Section~\ref{sec:limits} explains
-why a small error in Gaussian measure can change this integral substantially.
+\subsection{Prior results and the role of the oracle}
 
-\subsection{From a membership bit to curvature}
+Chen, Freilich, Servedio and Sun~\cite{CFSS} studied independent labeled
+Gaussian samples. Their one-sided algorithm uses the convex hull of sampled
+positives. Their two-sided sample bounds are $n^{O(\sqrt n/\eps^2)}$
+from above and $2^{\Omega(\sqrt n)}$ from below at sufficiently small
+constant proximity. Chen, De, Nadimpalli, Servedio and
+Waingarten~\cite[Section 1.2.2]{CDNSW} explicitly describe the same
+hull witness for one-sided testing. Our contribution here is a way to
+\emph{find} such a witness using correlated queries, including queries
+far outside the Gaussian bulk. In a different model, with relative
+volume as the distance, Blais and Bommireddi~\cite{BB} show that the
+hull of random points sampled uniformly from a body can miss
+nonconvexity with high probability.
 
-For a closed convex set $K$ and an interior point $c$, consider the scales
-$a>0$ for which $c+(x-c)/a$ belongs to $K$. They form an upper interval.
-The length of the excluded interval is the gauge of $K-c$ at $x-c$.
-For example, if $K=\{z:u\cdot z\ge b\}$ and $u\cdot c>b$, the length is
-\[
- \frac{(u\cdot(c-x))_+}{u\cdot c-b}.
-\]
-It vanishes in directions in which the entire ray remains in $K$.
-A random scale estimates a truncated version of this length with one
-query. We smooth in $x$ so that, by changing the sampling density in
-at most two coordinates, we can estimate any Hessian entry with a single
-bit as well. We try many anchors in parallel. Their suitability need never
-be decided from the answers.
+The query lower bounds of \cite[Theorems 1--3]{CDNSW} distinguish three
+settings. At constant proximity one-sided testers need $n^{\Omega(1)}$
+queries even with adaptivity. For non-adaptive two-sided testing with
+positive yes tolerance, some constant gaps require $2^{\Omega(n^{1/4})}$
+queries. For the exact promise of Theorem~\ref{thm:non}, their
+non-adaptive lower bound is $n^{1/4-c}$ for each fixed $c>0$ at a
+corresponding constant proximity. The optimal exponents remain open.
 
-Two issues arise on general inputs. First, several disjoint intervals of
-excluded scales may have the same total length as a single interval.
-We therefore compare the level-one prediction of the smoothed function
-with actual labels at the same anchor. Second, a local test of curvature
-must detect a \emph{global} obstruction to convex approximation. Our
-estimate \eqref{eq:distance} supplies this implication with constant one.
-It converts a small mean square of negative curvature into a small
-$L^1$ approximation error. The label comparison then converts this error
-into Gaussian distance between sets.
+\paragraph{Relation to the original result.}
+We extend our \doi{10.5281/zenodo.25749998}{original article},
+\emph{Non-Adaptive Polynomial-Query Testing of Exact Convexity Under
+the Standard Gaussian Measure}, in the same
+\doi{10.5281/zenodo.25749997}{Zenodo record family}. That article
+established the non-adaptive two-sided bound
+$O(n^{84}\eps^{-45}\ell^2)$. We retain its common-source transport
+argument, the positive matrix representation of the polar cone and the
+resulting approximation inequality~\eqref{eq:distance}. We also retain
+the use of excluded ray scales and a separate comparison with labels.
+The earlier procedure estimated Hessian entries separately and gave a
+statistical decision. Here Gaussian smoothing, simultaneous matrix
+estimation and pairing give the two improved rates. Recovering missing
+endpoints and converting excess variance into a geometric violation are
+the additional steps that yield Theorem~\ref{thm:one}.
+
+\subsection{From a bit to a violation}
+
+For a closed convex set $K$ and $c$ in its interior, the scales $a>0$
+such that $c+(z-c)/a\in K$ form an upper interval. The length of the
+excluded interval is the gauge of $K-c$ at $z-c$. For instance, for
+$K=\{x:u\cdot x\ge b\}$ the length is $(u\cdot(c-z))_+/(u\cdot c-b)$.
+A uniformly sampled scale in a bounded range estimates the clipped
+length with one bit. For arbitrary inputs the level-one prediction
+can be wrong even when the length is convex, so we also compare it
+with labels.
+
+The analytic reason this suffices is that a smooth function on a
+convex domain is close in $L^1$ to a convex function if its negative
+Hessian is small in mean square. To prove this we perturb the reference
+law in convex order and choose a common source for the two transport
+maps. Entropy regularizes the difference of maximal correlations.
+Its first variation and integration by parts produce a positive
+semidefinite matrix field for each separating functional. Related
+variational constructions include Santambrogio's entropy formulation
+of the moment measure problem~\cite{Sant} and the Bass functional
+of Backhoff-Veraguas, Schachermayer and Tschiderer~\cite{BST}.
+Here the targets approach each other and both maps use exactly the
+same source. The source and the field occur only in the proof.
 
 Ferreira Pinto Jr., Marcussen, Mossel and Nadimpalli~\cite[Question 5]{FPMN}
-(RANDOM 2026) explicitly proposed a curvature criterion for testing
-Lipschitz real-valued functions. In their Gaussian $L^2$ approximation
-setting they ask about a polynomial dimensional factor times the
-\emph{expectation of the operator norm} of the negative Hessian.
-Our inequality \eqref{eq:distance} concerns $C^2$ functions on a conditioned
-domain, $L^1$ approximation by finite convex functions and the
-\emph{root mean square Frobenius norm} of the negative Hessian.
-Even in one dimension the root mean square can greatly exceed the mean
-for curvature concentrated on a small set. Thus \eqref{eq:distance}
-does not resolve their question. Here the function is constructed from
-the set, whose indicator need have no regularity.
+ask about Gaussian $L^2$ approximation of Lipschitz functions using the
+expected operator norm of the negative Hessian. Our conditioned $L^1$
+inequality uses a root mean square Frobenius norm. Even in dimension one
+a root mean square can be much larger than a mean for curvature on a
+rare set. The inequality leaves their question open.
 
-\subsection{The analytic step}
-
-To separate a function from the cone of convex functions we use a bounded
-signed density $h$ with nonnegative pairing against that cone. The main step is
-to represent the functional $F\mapsto\int hF\dd\lam$ by pairing $D^2F$
-with a positive semidefinite matrix field of controlled $L^2$ norm.
-A convex-order perturbation gives two target laws. We choose a common
-source for their optimal maps by minimizing a difference of maximal
-correlations with an entropy penalty. Its first variation relates the
-difference of the maps to the logarithmic derivative of the source
-density. After integration by parts a rescaled derivative of one map
-provides the matrix field.
-
-There are two useful variational precedents. Santambrogio~\cite{Sant}
-combines entropy and maximal correlation in the moment measure problem.
-The Bass functional of Backhoff-Veraguas, Schachermayer and
-Tschiderer~\cite[Definition 1.4]{BST} takes a difference of maximal
-covariances, convolving one source with a Gaussian. In \eqref{eq:min}
-both terms have exactly the same source. A relative entropy penalty
-regularizes that source, and the two targets approach one another.
-
-Section~\ref{sec:entropy} gives the transport estimates, including the
-translation argument of Kolesnikov~\cite{Kol} in the setting of a
-Gaussian with a convex support constraint. Section~\ref{sec:field}
-constructs the field and proves the approximation inequality.
-Sections~\ref{sec:ray} and~\ref{sec:algorithm} turn the inequality
-into a finite list of queries. The optimizing probability law, the
-matrix field and the convex approximant occur only in the proof.
+The proof proceeds in three steps.
+\begin{enumerate}
+\item Sections~\ref{sec:entropy}--\ref{sec:field} give the analytic
+inequality in full. Sections~\ref{sec:detect}--\ref{sec:bounded} use
+one observation for the entire Hessian and vary the precision with the
+frequency of a curvature signal.
+\item Sections~\ref{sec:radial}--\ref{sec:end} replace statistical
+rejection by a search for actual labels. Bisection records two points
+on each ray. When a required positive endpoint is negative, the search
+stops and tries to cover it by an enlarged hull.
+\item Section~\ref{sec:paired} proves Theorems~\ref{thm:non}
+and~\ref{thm:two} by pairing observations. In Section~\ref{sec:variance}
+a large variance itself leads to a pair of rays. This completes
+Theorem~\ref{thm:one}. Algorithm~\ref{alg:one} collects all its decisions.
+\end{enumerate}
 
 \section{Two estimates for transport from a common source}\label{sec:entropy}
 
@@ -211,13 +248,16 @@ Truncating $|p|^2/4$ and passing to the limit yields
 \[
  \int |p|^2\dd\nu(p)\le4\KL(\nu\mid\gamma)+2n\log 2.
 \]
-Consequently $\log\rho$ is integrable under $\nu$. Indeed $\log\phi$
+Consequently $\log\rho$ is integrable under $\nu$. Indeed $\log\phi_n$
 is integrable by the moment bound, and the negative part of any log
 likelihood ratio has integral at most $1/\exp(1)$ under the numerator
 law, by the lower bound on $r\log r$.
 
 \subsection{Displacement of the two maps}
 
+The coupling in this argument matters. The minimum cost between two
+copies of $\gamma$ is zero, while the coupling $(p,-p)$ costs $4n$.
+We need a bound for the particular maps used in the first variation.
 The following form of convexity of entropy along generalized geodesics
 controls a specified coupling. For the general framework see
 Ambrosio, Gigli and Savar\'e~\cite[Chapter 9]{AGS}. We give the argument
@@ -313,7 +353,7 @@ We derive the estimate needed here directly from \eqref{eq:disp} for a
 conditioned Gaussian, allowing its density to drop to zero outside $D$.
 
 \begin{lemma}\label{lem:deriv}
-Suppose $\rho=\exp(\ell)\phi$ with $\ell$ globally Lipschitz. Set
+Suppose $\rho=\exp(\chi)\phi_n$ with $\chi$ globally Lipschitz. Set
 $b=\nabla\log\rho$, defined Lebesgue almost everywhere. For $X$ as in
 Lemma~\ref{lem:disp}, $X\in W^{1,2}_{\mathrm{loc}}(\R^n;\R^n)$,
 its weak derivative $DX$ is symmetric positive semidefinite almost
@@ -324,7 +364,7 @@ everywhere, and
 \end{lemma}
 
 \begin{proof}
-Since $b(p)=\nabla\ell(p)-p$, the right side is finite. Fix a unit
+Since $b(p)=\nabla\chi(p)-p$, the right side is finite. Fix a unit
 vector $v$ and let $\nu_a$ be the law of $p+av$ for $p\sim\nu$.
 The translated map $p\mapsto X(p+av)$ is again a convex gradient.
 The measures $\nu_a$ and $\nu$ are equivalent. Under $X$ their
@@ -347,7 +387,7 @@ of $\Psi(w_a)$, where
 \]
 Thus $0\le\Psi(w)\le w^2\exp(|w|)/2$ and $\Psi(w)/w^2\to1/2$ at
 zero. Almost everywhere $w_a/a\to-v\cdot b$, and for $|a|\le1$,
-$|w_a|\le |a|(|p|+\operatorname{Lip}(\ell)+1)$. Gaussian decay
+$|w_a|\le |a|(|p|+\operatorname{Lip}(\chi)+1)$. Gaussian decay
 dominates the resulting quadratic times an exponential linear in
 $|p|$, proving \eqref{eq:translation} by dominated convergence.
 
@@ -491,10 +531,10 @@ The penalty makes this variation informative about the source density.
 
 \begin{lemma}\label{lem:min}
 A minimizer exists. Every minimizer satisfies, with
-$P^2=\int|p|^2\dd\nu(p)$,
+$P_\nu^2=\int|p|^2\dd\nu(p)$,
 \begin{equation}\label{eq:moment}
  \KL(\nu\mid\gamma)\le\frac{2R\sqrt n}{t\delta},\qquad
- \delta P\le\left(\frac{8R\sqrt n\,\delta}{t}+2n\delta^2\log2\right)^{1/2}.
+ \delta P_\nu\le\left(\frac{8R\sqrt n\,\delta}{t}+2n\delta^2\log2\right)^{1/2}.
 \end{equation}
 \end{lemma}
 \begin{proof}
@@ -511,7 +551,7 @@ and the moment bound give \eqref{eq:moment}.
 \end{proof}
 
 Finite entropy implies absolute continuity. By Brenier's quadratic
-transport theorem~\cite[Chapter 2]{Villani}, the optimal couplings to
+transport theorem~\cite{Brenier} in the finite-second-moment form of \cite[Theorem 2.12]{Villani}, the optimal couplings to
 $\lam$ and $\mu$ are unique and induced by convex gradients $X$ and $Y$.
 Indeed maximizing the inner product minimizes the squared displacement
 for fixed marginals. The potentials may be taken finite and $R$-Lipschitz
@@ -529,7 +569,7 @@ The density $\rho$ of a minimizer satisfies, in distributions,
 \begin{equation}\label{eq:rho}
  \nabla\rho=\left(\frac{X-Y}{t\delta}-p\right)\rho .
 \end{equation}
-It has a version $\rho=\exp(\ell)\phi$ with $\ell$ globally Lipschitz.
+It has a version $\rho=\exp(\chi)\phi_n$ with $\chi$ globally Lipschitz.
 In particular, almost everywhere,
 \begin{equation}\label{eq:score}
  b=\nabla\log\rho=\frac{X-Y}{t\delta}-p .
@@ -565,19 +605,19 @@ Differentiating at zero, stationarity becomes
 which is \eqref{eq:rho}.
 
 To justify taking a logarithm, first divide by the smooth positive
-$\phi$ and set $f=\rho/\phi$. Then $\nabla f=a f$ in distributions
+$\phi_n$ and set $f=\rho/\phi_n$. Then $\nabla f=a f$ in distributions
 with $a=(X-Y)/(t\delta)$, extended by zero where needed, and
-$|a|\le K_0=2R/(t\delta)$. Convolve $f$ with nonnegative smooth compactly
+$|a|\le K_\nu=2R/(t\delta)$. Convolve $f$ with nonnegative smooth compactly
 supported approximate identities. Local integrability suffices, and the
-resulting functions satisfy $|\nabla f_j|\le K_0 f_j$. Integration along
+resulting functions satisfy $|\nabla f_j|\le K_\nu f_j$. Integration along
 segments gives
 \[
- f_j(x)\le\exp(K_0|x-y|)f_j(y)
+ f_j(x)\le\exp(K_\nu|x-y|)f_j(y)
 \]
 and the reverse comparison with $x,y$ exchanged. Pass to Lebesgue points,
 using one point with a finite positive value as a reference. The values
-of $f$ there are positive and their logarithms are $K_0$-Lipschitz.
-Extending from this dense set gives $\ell$. The local chain rule now
+of $f$ there are positive and their logarithms are $K_\nu$-Lipschitz.
+Extending from this dense set gives $\chi$. The local chain rule now
 yields \eqref{eq:score}.
 \end{proof}
 
@@ -592,15 +632,15 @@ before taking either parameter to zero.
 With $L^2$ norms over $\nu$, we have
 \begin{equation}\label{eq:uniform}
  \frac{\|Y-X\|_2}{t}\le\frac{H}{\sqrt{1-t}},\qquad
- \delta\|DX\|_2\le\delta\|b\|_2\le\frac{H}{\sqrt{1-t}}+\delta P.
+ \delta\|DX\|_2\le\delta\|b\|_2\le\frac{H}{\sqrt{1-t}}+\delta P_\nu.
 \end{equation}
 Define $B_{t,\delta}(x)=\E_\nu[\delta DX(p)\mid X(p)=x]$.
 This field is positive semidefinite and its $L^2(\lam)$ norm is at most
-$H/\sqrt{1-t}+\delta P$. For $F$ as in Theorem~\ref{thm:field}, let
+$H/\sqrt{1-t}+\delta P_\nu$. For $F$ as in Theorem~\ref{thm:field}, let
 $L_F=\sup_D|\nabla F|$ and $M_F=\sup_D\|D^2F\|_{\op}$. Then
 \begin{equation}\label{eq:error}
  \left|\int hF\dd\lam-\int B_{t,\delta}:D^2F\dd\lam\right|
- \le L_F\delta P+\frac{M_F t H^2}{2(1-t)} .
+ \le L_F\delta P_\nu+\frac{M_F t H^2}{2(1-t)} .
 \end{equation}
 \end{proposition}
 
@@ -624,12 +664,12 @@ The segment from $X$ to $Y$ lies in $D$. By Taylor's formula,
 \end{align*}
 By \eqref{eq:ibp} the term with $b$ equals
 $\int B_{t,\delta}:D^2F\dd\lam$. The remaining linear term is bounded
-in absolute value by $L_F\delta P$. This proves \eqref{eq:error}.
+in absolute value by $L_F\delta P_\nu$. This proves \eqref{eq:error}.
 \end{proof}
 
 \begin{proof}[Conclusion of the proof of Theorem~\ref{thm:field}]
 Let $t\downarrow0$ along a sequence and take $\delta=t^2$. By
-\eqref{eq:moment}, $\delta P\to0$. Although the source changes, the
+\eqref{eq:moment}, $\delta P_\nu\to0$. Although the source changes, the
 fields $B_{t,\delta}$ all belong to the same Hilbert space
 $L^2(\lam;\Sym_n)$. By \eqref{eq:uniform} a subsequence converges weakly
 to a field $B$. The positive semidefinite cone of fields is norm closed
@@ -640,507 +680,1356 @@ space. Pairing with it in \eqref{eq:error} proves \eqref{eq:field} along
 the same subsequence for all $F$.
 \end{proof}
 
-\section{A smooth function from membership queries}\label{sec:ray}
+\section{Finding negative curvature at several precisions}\label{sec:detect}
 
-We now use \eqref{eq:distance} on a box that contains most of the
-Gaussian mass. Write $e=\min(\eps,1/2)$ and set
+A center with strong negative curvature may be rare. Such a center also
+needs fewer observations to reveal its curvature. We make this tradeoff
+explicit, keeping separate the size of a mean matrix and the cost of
+estimating it.
+
+From here on $X,Z,Z'$ denote independent standard Gaussian vectors unless
+specified otherwise. The transport variables of the preceding sections
+are local to those proofs. Set
+\[
+ \begin{gathered}
+ e=\min(\eps,1/2),\qquad P=2^{16}/e,\qquad T=Pn,\qquad L=\ceil{\log_2 T},\\
+ R=4\sqrt{nL},\qquad D=\{x:|x|\le R\},\qquad m=\frac1{P\sqrt{nL}},
+ \qquad W=\frac mP .
+ \end{gathered}
+\]
+Thus $P\ge2^{17}$, $L\ge17$, $P\le2^{17}/\eps$ and $L=O(\ell)$.
+By the exponential moment of $|X|^2/4$,
+$\gamma(D^c)\le2^{n/2}\exp(-4nL)\le T^{-3}$.
+
+\begin{table}[ht]
+\centering\small
+\caption{Notation for the tests. Each column uses its own $M,V,s$.
+RMS denotes root mean square in Frobenius norm. The two-sided values of
+$\beta$ refer to shared bits and bisection, respectively.}\label{tab:parameters}
+\smallskip\renewcommand{\arraystretch}{1.22}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lll@{}}
+\toprule
+Quantity & Two-sided & One-sided\\
+\midrule
+Ray cutoff $M$ & $P\sqrt L$ & $P^2L$\\
+Scalar moment bound $V$ & $M$ & $16M\sqrt L$\\
+Smoothing variance $s^2$ & $W/M$ & $W/(32\sqrt L\,V)$\\
+Mean Hessian bound & $\BM=2M/s^2$ & $\BV=2V/s^2$\\
+Single matrix, RMS bound & $B=4nM/s^2$ & $B=4nV/s^2$\\
+Paired matrix, RMS bound & $B_1=\sqrt\beta B$ & $B_p=8\sqrt\beta B$\\
+Variance threshold scale $\beta$ & $n^{-1/4}$ or $n^{-1/2}$ & $n^{-1/2}$\\
+Bisected displacement & $z-c$ & $\sqrt n\,(z-c)/|z-c|$\\
+Bisection depth & $\depthRaw$ (adaptive only) & $\depthHom$ after endpoint check\\
+\midrule
+\multicolumn{3}{@{}l}{$\ell=\log(2n/\eps)$ is the rate logarithm. $\loss$ is the clipped loss and $\LL$ its integral.}\\
+\multicolumn{3}{@{}l}{$\Poly$ is the hull of the first kept positives. $\cost(b,u)$ counts observations for a mean.}\\
+\multicolumn{3}{@{}l}{$t_j,N_j$ denote curvature thresholds and center counts. $A$ counts certificate trials.}\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Two ways to be far}
+
+For a measurable $g$ of at most linear growth and $0<s\le1$, put
+$F(x)=\E g(x+sZ)$, $H(x)=D^2F(x)$, $h(x)=\|H(x)_-\|_{\Frob}$ and
+$\HH^2=\int_D h^2\dd\gamma$. Differentiating the translated Gaussian
+density gives
+\begin{equation}\label{eq:hessian}
+ D_Z=ZZ^\top-I_n,\qquad H(x)=s^{-2}\E[g(x+sZ)D_Z].
+\end{equation}
+Gaussian decay dominates all derivatives locally uniformly in $x$.
+In an eigenbasis, minimizing the Frobenius distance to a positive
+semidefinite matrix amounts to deleting the negative eigenvalues.
+Thus $h$ is a distance and is $1$-Lipschitz in the matrix.
+
+Write $[v]_0^1=\max(0,\min(1,v))$ and define
+\[
+ \loss(y,u)=\left[1+(2y-1)(u-1)/m\right]_0^1,\qquad
+ \LL=\int_D\loss(\ind_S(x),F(x))\dd\gamma(x).
+\]
+A disagreement with $\{G\le1\}$ costs one in $\loss(\ind_S,G)$, including
+a tie at a negative label. The loss is $1/m$-Lipschitz in its second
+argument. Integrate this comparison over $D$ and take the infimum over
+finite convex $G$ on $\R^n$. Applying \eqref{eq:distance} to the
+conditional law and multiplying by $\gamma(D)$ gives
+\begin{equation}\label{eq:dichotomy}
+ d_\gamma(S,\Cvx)\le T^{-3}+\LL+\sqrt{\gamma(D)}\,\HH/m
+                   \le T^{-3}+\LL+\HH/m .
+\end{equation}
+Consequently, on an $e$-far input either $\LL>e/4$ or $\HH\ge W$,
+since $T^{-3}+e/4+1/P<e$.
+
+For the label comparison we need a shell estimate that works even for
+irregular functions. If $g$ is finite, measurable, nonnegative and
+homogeneous about $c\in D$, meaning $g(c+au)=a g(c+u)$ for $a>0$, then
+\begin{equation}\label{eq:shell}
+ \Pr(|g(X)-1|\le2m)\le96/P .
+\end{equation}
+Indeed $\{g\le a\}=c+a(\{g\le1\}-c)$. Change variables to the fixed
+set $\{g\le1\}$ in its dilated Gaussian mass and differentiate
+$a^n\phi_n(c+a(z-c))$. For $1/2\le a\le3/2$ a polynomial times a
+decaying Gaussian dominates the derivative. Substituting back, its
+absolute integral is bounded by
+\[
+ a^{-1}\E\big|n-|X|^2+c\cdot X\big|
+       \le2(\sqrt{2n}+|c|).
+\]
+Use the sublevels at $1\pm4m$ and $16m(\sqrt{2n}+R)\le96/P$.
+Zero rays are allowed.
+
+\subsection{Estimating the whole matrix}
+
+At a fixed $x,c\in D$, suppose a scalar $U$ satisfies
+$\E[U\mid Z]=g(x+sZ)$. We use either $0\le U\le M$ or
+$0\le U\le M|x+sZ-c|/\sqrt n$, with the corresponding $V$ in
+Table~\ref{tab:parameters}. Then
+\[
+ Y=UD_Z/s^2,\qquad \E Y=H(x),\qquad
+ \big(\E\|Y\|_{\Frob}^2\big)^{1/2}\le B=4nV/s^2.
+\]
+Indeed $\|D_Z\|_{\Frob}\le |Z|^2+\sqrt n$ has $L^2$ norm at most $3n$.
+After multiplication by $|Z|/\sqrt n$ the bound is $5n$ by
+$\E|Z|^6=n(n+2)(n+4)$. In the second case use
+$|x-c|/\sqrt n\le8\sqrt L$. The same observation contributes to
+every entry.
+
+\paragraph{Mean estimation.}
+For a scalar, vector or matrix of root second moment at most $b>0$
+in its Euclidean norm, use $256L+1$ independent blocks, each of
+$\ceil{256b^2/u^2}$ independent observations, to obtain accuracy $u>0$.
+Write
+\[
+ \cost(b,u)=(256L+1)\ceil{256b^2/u^2}.
+\]
+Return the first block mean within $2u/3$ of a strict majority of the
+means, counting itself, or zero if none exists. By the centered second
+moment, a block misses radius $u/3$ about the true mean with probability
+at most $9/256<1/16$. The chance that at least half miss is at most
+$2^{256L+1}(1/16)^{(256L+1)/2}\le T^{-256}$. Otherwise a good block
+qualifies, and any qualifying majority intersects the good blocks.
+The output is then accurate to $u$. For scalar data the median of the
+block means has the same guarantee.
+
+\subsection{Thresholds, flags and retained directions}\label{sec:flags}
+
+Let $E_0\ge W$ bound $h$ on $D$ and let $b\ge E_0$ bound the root
+second moment of a matrix observation. Initially both may be $B$.
+Draw independent Gaussian centers at each scale, with
+\begin{equation}\label{eq:levels}
+ k(E_0)=\ceil{\log_2(2E_0/W)},\quad
+ t_j=2^jW/2,\quad N_j=\ceil{512L(t_j/W)^2},\quad 0\le j\le k(E_0).
+\end{equation}
+Skip centers outside $D$. At each other center estimate $H(x)$ to
+$t_j/8$ by the mean routine. Find an orthonormal basis in which
+deleting the off-diagonal part changes this estimate by at most
+$t_j/8$ in Frobenius norm. Keep the basis $(v_i)$ and the resulting
+diagonal. Flag the center if the vector $\mathbf w$ of negative parts of these
+diagonal entries satisfies $|\mathbf w|\ge t_j/2$.
+
+One implementation rotates a principal two-by-two block of largest
+off-diagonal magnitude to diagonal form. The squared off-diagonal norm
+decreases by twice the squared pivot, at least a fraction $2/(n(n-1))$
+of the current value for $n\ge2$. Stop at the desired tolerance.
+Diagonal matrices, including the scalar case, require no rotations.
+A fixed tie rule and the quadratic formula suffice.
+
+On successful estimation the retained approximation is within $t_j/4$
+of $H(x)$. Thus $h(x)\ge t_j$ forces a flag. Conversely a flag implies
+$h(x)\ge t_j/4$. In fact, if $\mathbf w'_i=(-v_i^\top H(x)v_i)_+$, then
+$|\mathbf w-\mathbf w'|\le t_j/4$ by contraction under taking diagonals and clipping.
+Some retained direction therefore satisfies $v_i^\top H(x)v_i\le
+-t_j/(4\sqrt n)$. It need not be the most negative estimated direction.
+
+\subsection{A joint miss probability}
+
+Set $k=k(E_0)$, $N(E_0)=\sum_{j=0}^kN_j$ and
+$p_j=\Pr(X\in D,\ h(X)\ge t_j)$. Since $t_k\ge E_0$, using the
+largest threshold reached at each point gives
+$\HH^2\le W^2/4+4\sum_{j=0}^k t_j^2p_j$. When $\HH\ge W$ the chance
+that every list misses its threshold is at most
+\begin{equation}\label{eq:miss}
+ \prod_{j=0}^k(1-p_j)^{N_j}
+ \le\exp\left(-512L\sum_{j=0}^k t_j^2p_j/W^2\right)
+ \le\exp(-96L)\le T^{-96}.
+\end{equation}
+In the opposite direction a flag with accurate estimates requires
+$h\ge W/8$, so the chance of any such flag is at most
+$64N(E_0)\HH^2/W^2$. Both bounds apply to the original draws before
+conditioning on estimation success.
+
+The number of matrix observations is bounded by
+\begin{equation}\label{eq:searchcost}
+ Q(E_0,b)=\sum_{j=0}^kN_j\cost(b,t_j/8)
+          \le 2^{32}L^2(k+1)(b/W)^2 .
+\end{equation}
+Indeed $t_k<2E_0\le2b$, $N_j\le516L(t_j/W)^2$ and the inner ceiling
+is at most $(2^{14}+4)b^2/t_j^2$. Also $\sum_jt_j^2<16E_0^2/3$, so
+$N(E_0)\le3000L(E_0/W)^2$. The larger lists use fewer observations
+per center. We write $Q(B)=Q(B,B)$ and $N=N(B)$ for the unpaired search.
+
+\section{Random anchors and a bounded ray statistic}\label{sec:bounded}
+
+We first give a non-adaptive two-sided test with a quartic dependence
+on $n$ up to logarithms. This isolates the choice of smoothing variance
+from the pairing argument of Section~\ref{sec:paired}. Throughout this
+section $M=V=P\sqrt L$, $s^2=W/M$ and $B=4nM/s^2$.
+
+\subsection{Gaussian estimates}
+
+If $Y$ has the Gaussian law conditioned on an event of probability $q>0$
+and $b=\E Y$, then $|b|\le\sqrt{2\log(1/q)}$. Apply Jensen to the
+exponential in the mean direction and minimize the bound
+$\log(1/q)/a+a/2$ over $a>0$. Every unit projection has density at most
+$1/q$, so the interval of radius $q/4$ about its mean has probability
+at most $1/2$. Hence for each unit $v$,
+\begin{equation}\label{eq:support}
+ \E(v\cdot(Y-b))_+=\tfrac12\E|v\cdot(Y-b)|\ge q/16.
+\end{equation}
+
+We also use a rotation argument for a $K$-Lipschitz function $f$,
+$K>0$. Either one-sided deviation of size $u>0$ from $\E f(X)$ has
+probability at most $\exp(-u^2/(8K^2))$. For smooth $f$, Jensen bounds
+the centered exponential moment by $\E\exp(a(f(X)-f(Z)))$. Integrate
+the derivative of $f(Z\cos t+X\sin t)$ from $0$ to $\pi/2$.
+Jensen on this interval bounds the moment by the average exponential
+moment of $a\pi/2$ times that derivative. The velocity is a standard
+Gaussian independent of the position, so the bound is
+$\exp(a^2\pi^2 K^2/8)$. Chernoff's inequality gives the stated weaker
+bound. Smooth approximation preserves the Lipschitz constant and
+converges uniformly, giving the general case.
+
+\subsection{A single bit and its convex reference}
+
+Draw $c\sim N(0,I_n/4)$ and discard it if $c\notin D$. For a retained
+anchor set
+\begin{equation}\label{eq:bit}
+ g(z)=\int_0^M\left[1-\ind_S\left(c+\frac{z-c}{a}\right)\right]\dd a,
+ \qquad U(z)=M\left[1-\ind_S\left(c+\frac{z-c}{a}\right)\right],
+\end{equation}
+where the observation on the right uses an independent uniform
+$a\in(0,M)$. With $z=x+sZ$ this gives the scalar observation of
+Section~\ref{sec:detect}. Use a Borel representative of $S$ to define
+the integral. For fixed $c$ and $a>0$ the affine map of $z$ is
+nonsingular. The smoothed function is therefore independent of the
+representative, and all these queries and the direct Gaussian labels
+avoid any fixed null modification almost surely.
+
+Suppose $S$ is convex with mass $q\ge e/4$. Its closure $K$ changes only
+a null boundary. Let $b$ be the conditional mean on $K$. By
+\eqref{eq:support} and separation by halfspaces,
+\[
+ b+(1024/P)\ball\subset K,\qquad |b|\le\sqrt{2L},
+\]
+where $\ball$ is the closed unit ball. Write
+$p_b(u)=\inf\{a>0:u\in a(K-b)\}$ for the gauge on vectors.
+It is finite, nonnegative and positively homogeneous. If
+$u_i\in a_i(K-b)$ for $a_i>0$, then $u_1+u_2\in(a_1+a_2)(K-b)$.
+Taking infima proves subadditivity. The ball gives
+$p_b(u)\le P|u|/1024$, hence the same Lipschitz constant $P/1024$.
+No boundedness of $K$ is needed.
+
+On $X\in K$ we have $p_b(X)\le1+P|b|/1024$. Apply the lower deviation
+bound to this event of probability $q\ge1/P$ to get
+\[
+ \E p_b(X)\le1+(\sqrt{2L}+\sqrt{8L})P/1024\le M/128 .
+\]
+The upper deviation bound with gap $15M/128$ now gives
+\begin{equation}\label{eq:gaugetail}
+ \Pr(p_b(X)>M/8)\le\exp(-1800L)\le T^{-1000}.
+\end{equation}
+
+Call $c$ good if $c=(w+b)/2$ for some $w\in K\cap D$ with
+$p_b(-w)\le M/8$. Then $c\in D$. A standard Gaussian $w$ meets these
+conditions with probability at least $q/2$ by symmetry,
+\eqref{eq:gaugetail} and the tail of $D$. The likelihood ratio for the
+law of $w+b$ relative to $\gamma$ has second moment $\exp(|b|^2)$.
+Cauchy--Schwarz applied to the event that half the draw is good yields,
+for the actual anchor law,
+\begin{equation}\label{eq:goodanchor}
+ \Pr(c\text{ good})\ge(q/2)^2\exp(-|b|^2)\ge q^4/4\ge P^{-4}.
+\end{equation}
+The tester needs neither $b$ nor a test for goodness.
+
+For good $c$, convexity gives $(K-b)/2\subset K-c$, and
+$p_b(-c)\le(p_b(-w)+P|b|/1024)/2\le M/8$. Let $p^c$ be the gauge
+of $K-c$ on vectors and put $p(z)=p^c(z-c)$. Then $p^c\le2p_b$.
+The admissible scales form an upper interval. Closedness gives
+$K=\{p\le1\}$ and the integral in \eqref{eq:bit} for $K$ equals
+$\min(p(z),M)$, also on rays of gauge zero.
+
+Set $\sigma=\sqrt{1+s^2}\le2$ and $r_M(z)=(p(z)-M)_+$. Since
+$p(\sigma X)\le2(\sigma p_b(X)+p_b(-c))$, the probability of clipping
+is at most $T^{-1000}$. Also
+$\|p(\sigma X)\|_4\le(2P/1024)(2(n(n+2))^{1/4}+R)\le T^2$.
+Cauchy--Schwarz gives
+\begin{equation}\label{eq:clip}
+ \E r_M(\sigma X)^2\le T^4 T^{-500}=T^{-496}.
+\end{equation}
+
+\subsection{Smoothing in the mean}
+
+The unclipped smoothing $F_*(x)=\E p(x+sZ)$ is convex and satisfies
+$F_*\ge p$ by Jensen. This sign allows us to place the absolute value
+outside the average over the perturbation. Since $X+sZ$ has law
+$\sigma X$, subadditivity on vectors gives
+\begin{equation}\label{eq:smoothing}
+ \int |F_*-p|\dd\gamma
+ =\E[p(\sigma X)-p(X)]
+ \le(\sigma-1)\E p^c(X)\le s^2M=W .
+\end{equation}
+Here $p^c(X)\le2p_b(X)$. A bound on the absolute increment before
+averaging would typically cost order $s$.
+
+By \eqref{eq:clip}, $\int |F-p|\dd\gamma\le W+T^{-248}\le2W$.
+The shell estimate \eqref{eq:shell} for $p$ gives
+$\LL\le96/P+2W/m=98/P<e/32$. The Hessian of $F_*$ is positive
+semidefinite. Apply conditional Cauchy--Schwarz in \eqref{eq:hessian}
+and use $\E\|D_Z\|_{\Frob}^2=n^2+n$ to obtain
+\begin{equation}\label{eq:smallcurv}
+ \HH^2\le\int\|D^2(F-F_*)\|_{\Frob}^2\dd\gamma
+ \le(n^2+n)s^{-4}\E r_M(\sigma X)^2\le T^{-470}.
+\end{equation}
+The last estimate uses $W^{-1}\le T^3$ and $M\le T^2$. Clipping can
+introduce negative curvature even on a convex input.
+
+\subsection{The unpaired test and its error budget}\label{sec:unpaired}
+
+Use fresh independent batches. Estimate $\gamma(S)$ with parameters
+$(b,u)=(1,e/8)$ on Gaussian labels. Draw $J=\ceil{10P^4}$ anchors.
+For each retained anchor perform the search \eqref{eq:levels} with
+$E_0=b=B$ and independently estimate its loss as follows.
+
+Use the block sizes for $(1,e/32)$ on Gaussian centers $x$, assigning
+zero outside $D$. In $D$ query the label and take
+$\loss(\ind_S(x),\widehat F(x))$, where the inner mean of
+\eqref{eq:bit} uses $(M,me/64)$. Return the \emph{median} of the outer
+scalar block means. On the ideal list with true $F$, the median error is
+at most $e/32$ except with probability $T^{-256}$. Accurate inner means
+change every block mean and therefore its median by at most $e/64$.
+The total error is less than $e/16$.
+
+Accept if the mass estimate is at most $e/2$ or if some retained anchor
+has estimated loss at most $e/8$ and no flag. Reject otherwise. All
+locations can be chosen before any answers arrive. Write
+$Q_{\rm loss}=\cost(1,e/32)(1+\cost(M,me/64))$. A deterministic call
+bound is
+\begin{equation}\label{eq:quartic}
+ \cost(1,e/8)+J\big[Q(B)+Q_{\rm loss}\big].
+\end{equation}
+
+For explicit error accounting,
+$B/W=4n^2P^6L^2\le T^{10}$, $k(B)+1\le12L$, $N\le T^{23}$,
+$Q(B)\le T^{27}$ and $J\le T^5$. Substitution using $L\le T$ bounds
+\eqref{eq:quartic} by $T^{40}$, also a bound on the number of mean
+routines and medians. Condition first on anchors and then, where needed,
+on centers. The probability of any estimation error beyond tolerance
+is at most $T^{-216}$.
+
+On convex inputs of mass below $e/4$, the mass test suffices. Otherwise
+\eqref{eq:goodanchor} bounds the probability of no good anchor by
+$\exp(-10)$. For the first good anchor, determined by the anchors alone,
+the loss passes and, on estimation success, a flag requires a center
+with $h\ge W/8$. By \eqref{eq:smallcurv} this costs at most
+$64NT^{-470}/W^2$. On a far input $\gamma(S)\ge\eps$ by comparison with
+the empty set. A passing loss estimate on estimation success requires
+$\LL<e/4$, hence $\HH\ge W$. Conditional only on the anchors, apply
+\eqref{eq:miss} to all anchors with this population loss, at total cost
+$JT^{-96}$. This avoids selecting centers on their empirical performance.
+Both error sums are below $1/100$.
+
+Finally \eqref{eq:searchcost} gives $Q(B)=O(n^4P^{12}L^7)$, and
+$Q_{\rm loss}=O(nP^8L^4)$. Thus \eqref{eq:quartic} is
+$O(n^4P^{16}L^7)$. We return to this test in Section~\ref{sec:paired}.
+
+\section{From a numerical gap to queried points}\label{sec:radial}
+
+A statistical flag cannot by itself justify one-sided rejection. Even
+perfect knowledge of the clipped gauge can be misleading. For the
+convex interval $[-1,1]$ with anchor zero, smoothing $\min(|z|,M)$ by
+a Gaussian of variance $s^2$ gives second derivative
+$2\varphi_s(M)-\varphi_s(0)-\varphi_s(2M)$ at $M$, where here $\varphi_s$ is the
+density of $N(0,s^2)$. This follows from the three slope jumps and is
+negative for large $M/s$. We therefore use curvature only to choose
+where to look for a violation.
+
+Assume for now that $c$ is a queried positive with $|c|\le3\sqrt L$.
+Section~\ref{sec:end} supplies such an anchor or terminates the test.
+For the one-sided construction set
+\begin{equation}\label{eq:hompar}
+ \begin{aligned}
+ M&=P^2 L, & V&=16M\sqrt L, & s^2&=\frac{W}{32\sqrt L\,V},\\
+ B&=4nV/s^2, & d&=\frac{s^2W}{16\sqrt n}, &
+ \depthHom&=\ceil{\log_2\frac{64M\sqrt L}{d}} .
+ \end{aligned}
+\end{equation}
+
+\subsection{Homogeneous bisection and the endpoint invariant}\label{sec:bracket}
+
+For $z\ne c$ let $u=(z-c)/|z-c|$. Starting from $[0,M]$, bisect
+$\depthHom$ times, querying $c+\sqrt n\,u/a$ at the midpoint $a$. Move the
+upper end on a positive answer and the lower end on a negative answer.
+Multiply the final lower and upper ends by $|z-c|/\sqrt n$ to get
+$g(z)$ and $g^+(z)$, respectively. Set both to zero at $c$.
+This defines two \emph{ideal} functions using just the midpoint answers.
+Even if the labels reverse along the ray, each direction uses the same
+decision tree at every distance, so both functions are homogeneous about
+$c$. They satisfy
+\begin{equation}\label{eq:bracket}
+ \begin{gathered}
+ 0\le g(z)\le g^+(z)\le M|z-c|/\sqrt n,\\
+ g^+(z)-g(z)\le\delta |z-c|/\sqrt n,\qquad
+ \delta=M2^{-\depthHom}\le d/(64\sqrt L).
+ \end{gathered}
+\end{equation}
+
+The actual procedure first queries $c+\sqrt n\,u/M$ on \emph{every}
+evaluation at $z\ne c$. A negative answer stops the entire search
+and invokes Section~\ref{sec:stop} once. Otherwise it performs the
+bisection and retains the query indices for both ends whenever present.
+For $g(z)>0$, the point $p^-(z)=c+(z-c)/g(z)$ is a recorded negative.
+For $z\ne c$ the point $p^+(z)=c+(z-c)/g^+(z)$ is a recorded positive,
+even if no midpoint was positive. At $c$ no radial query is needed.
+The ideal process ignores initial labels and can continue after a stop.
+Up to the first stop its numerical values coincide with the actual ones.
+
+\paragraph{Label and segment certificates.}
+If $\ind_S(x)=1$ and $g(x)>1$, the negative $p^-(x)$ is a mixture of
+$x$ with weight $1/g(x)$ and $c$ with the balance. If $\ind_S(x)=0$
+and $g^+(x)<1$, then $x$ is a mixture of $p^+(x)$ with weight $g^+(x)$
+and $c$ with the balance. In this case $x\ne c$.
+
+More generally let $y=\sum_i\theta_i z_i$ for nonnegative weights of
+sum one. The strict gap
+\begin{equation}\label{eq:gap}
+ g(y)>\sum_i\theta_i g^+(z_i)
+\end{equation}
+forces $g(y)>0$. Give $p^+(z_i)$ weight $\theta_i g^+(z_i)/g(y)$,
+omitting terms with $z_i=c$, and put the remaining weight on $c$.
+The displacement from $c$ is $(y-c)/g(y)$, so the resulting point
+is the negative $p^-(y)$. This uses only finite query answers.
+
+\subsection{Three experiments}
+
+Put $A=\ceil{16V^2/d^2}$. First take $A$ Gaussian draws $X$, skipping
+those outside $D$. Query each remaining label and test the two label
+inequalities above. Next take $A$ independent pairs $X,Z$ and test
+\eqref{eq:gap} with $y=X$, $z_\pm=X\pm sZ$ and weights $1/2$.
+Finally run the matrix search of Section~\ref{sec:flags} with
+$U=g(x+sZ)$ and $E_0=b=B$. At the first flag, use $A$ fresh segment
+trials for each of the $n$ retained basis directions, as follows.
+Use independent batches and stop on a certificate. Accept on exhaustion.
+Section~\ref{sec:variance} will reduce the cost of this last experiment.
+
+Let $\phi$ be the one-dimensional standard Gaussian density. Since
+$(t\phi(t))'=(1-t^2)\phi(t)$,
+\[
+ q_0=\int(1-t^2)_+\phi(t)\dd t=\int(t^2-1)_+\phi(t)\dd t
+     =2\phi(1)\in(1/3,1/2).
+\]
+For center $x$ and unit vector $v$, draw independent $I_0,O_0$ with
+respective densities $(1-t^2)_+\phi(t)/q_0$ and
+$(t^2-1)_+\phi(t)/q_0$. Independently draw a standard Gaussian
+$Z_\perp$ on $v^\perp$, zero in dimension one. Test \eqref{eq:gap} with
+\begin{equation}\label{eq:segment}
+ \begin{aligned}
+ y&=x+s(Z_\perp+I_0v), & z_\pm&=x+s(Z_\perp\pm |O_0|v),\\
+ \theta_\pm&=(1\pm I_0/|O_0|)/2, & y&=\theta_+z_++\theta_-z_- .
+ \end{aligned}
+\end{equation}
+Here $|I_0|<1<|O_0|$ almost surely. One can sample the inner law by
+accepting a standard normal $t$ with probability $(1-t^2)_+$. For the
+outer law use a random sign times the norm of a standard three-dimensional
+Gaussian, accepting $t$ with probability $(1-1/t^2)_+$, zero at zero.
+These continuous draws cost no membership queries.
+
+\subsection{The signed segment identity}\label{sec:segment}
+
+For fixed $x,v$, let $D_0=g(y)-\sum_\pm\theta_\pm g(z_\pm)$.
+Given $Z_\perp,|O_0|$, each outer weight has mean $1/2$. The two
+outer terms together thus integrate against the symmetric outer law.
+The signed density in direction $v$ is $(1-t^2)\phi(t)/q_0$. By
+\eqref{eq:hessian},
+\begin{equation}\label{eq:segmentid}
+ \E D_0=-\frac{s^2}{q_0}v^\top H(x)v .
+\end{equation}
+Sharing the perpendicular draw keeps the three points on one segment.
+
+If $\HH\ge W$, then except with probability $T^{-96}+NT^{-256}$,
+\eqref{eq:miss} and accurate estimates give a flag and a retained
+direction with $v^\top H(x)v\le-W/(8\sqrt n)$. Conditional on the
+search up to the choice of basis, this direction gives $\E D_0\ge2d$.
+More generally, whenever this last inequality holds, replacing the
+outer values by $g^+$ costs at most $2\delta(8\sqrt L+3)\le d/2$
+in expectation. Indeed $|x-c|\le2R$ and $\E O_0^2\le3/q_0\le9$,
+so the root mean square norm of $Z_\perp\pm|O_0|v$ is at most
+$3\sqrt n$. Also $\|g(y)\|_2\le V$ by \eqref{eq:bracket}.
+The positive part of the corrected gap is at most $g(y)$.
+Cauchy--Schwarz on its support gives
+\begin{equation}\label{eq:segmentprob}
+ \Pr\left(g(y)>\sum_\pm\theta_\pm g^+(z_\pm)\right)\ge d^2/V^2.
+\end{equation}
+The $A$ trials on that direction miss with probability at most
+$\exp(-16)$.
+
+\subsection{When the labels carry the signal}\label{sec:drift}
+
+The remaining case uses a signed mean estimate valid for every ideal
+tree. With $F(x)=\E g(x+sZ)$,
+\begin{equation}\label{eq:drift}
+ \left|\E(F(X)-g(X))\right|\le W.
+\end{equation}
+Indeed $\|g(X)\|_2\le V$ by \eqref{eq:bracket}. For
+$\sigma=\sqrt{1+s^2}$ and $b'=(1/\sigma-1)c$, homogeneity gives
+$g(\sigma X)=\sigma g(X+b')$. The shifted likelihood ratio minus
+one has $L^2(\gamma)$ norm $(\exp(|b'|^2)-1)^{1/2}\le2|b'|$, since
+$|b'|\le s^2|c|\le1$. The left side of \eqref{eq:drift} is at most
+$(\sigma-1)V+2\sigma|b'|V\le s^2(1+4|c|)V\le W$.
+
+Suppose $S$ is $e$-far and $\HH<W$. By \eqref{eq:dichotomy} and
+\eqref{eq:shell}, a subset of $D$ of mass at least $e/4-96/P>e/8$
+has positive loss at $F(X)$ and $|g(X)-1|>2m$. There the label
+disagrees with $\{g\le1\}$ or $|F-g|>m$. In the former case a label
+inequality holds since $g^+-g\le8\sqrt L\,\delta<m$ on $D$. If label
+success has mass at least $e/16$, the miss probability is at most
+$\exp(-16)$ since $d^2/V^2\le e/16$.
+
+Otherwise $\E|F(X)-g(X)|\ge me/16=4096W$. Equation~\eqref{eq:drift}
+then gives $\E(g(X)-F(X))_+\ge(4096W-W)/2$. By conditional Jensen
+this lower bounds
+\[
+ \E\big(g(X)-(g(X+sZ)+g(X-sZ))/2\big)_+ .
+\]
+Replacing both outer values by upper scales costs at most
+$\delta(2+3\sqrt L)\le W$ in expectation. The corrected positive part
+has expectation at least $W\ge d$ and second moment at most $V^2$.
+Thus each midpoint trial succeeds with probability at least $d^2/V^2$.
+
+In either curvature regime, for any fixed eligible anchor on a far
+input, the probability that the ideal search misses all its numerical
+inequalities is at most
+\begin{equation}\label{eq:idealmiss}
+ T^{-96}+NT^{-256}+\exp(-16).
+\end{equation}
+It remains to justify a certificate when the actual run encounters a
+negative initial endpoint before it can use such an inequality.
+
+\section{The anchor hull and negative initial endpoints}\label{sec:end}
+
+There are two reasons to keep the points used to choose $c$. Their
+hull certifies a negative answer at their mean. More importantly, a
+small ball in that hull can absorb a displacement when a ray endpoint
+has the wrong label. In high dimension the endpoint may lie beyond
+this ball. We then draw an additional sample biased toward the
+argument of the ray.
+
+\subsection{A ball in the sampled hull}\label{sec:anchorball}
+
+Set
+\[
+ r=128/P,\qquad K_0=\ceil{512(R/r)^2nL},\qquad H_0=\ceil{8K_0/e}.
+\]
+Query $H_0$ independent standard Gaussian points. Keep the first $K_0$
+positives in $D$, accepting if there are too few. Write $\Poly$ for
+their convex hull and $c$ for their mean. If $|c|>3\sqrt L$, accept.
+Otherwise query $c$. If it is negative, its equal-weight representation
+justifies rejection. If positive, begin the searches.
+
+Suppose only that $\gamma(S)\ge e$. Except with probability
+$\exp(-K_0)+T^{-40}$, the list is long enough and
+\begin{equation}\label{eq:ball}
+ |c|\le3\sqrt L,\qquad c+r\ball\subset\Poly.
+\end{equation}
+Indeed $q=\gamma(S\cap D)\ge e/2$, so the expected count is at least
+$4K_0$ and the multiplicative Chernoff bound gives the first error.
+Continue the list indefinitely to analyze the first $K_0$ successes
+as independent copies of $Y\sim\gamma(\cdot\mid S\cap D)$. With
+$b=\E Y$ we have $|b|\le\sqrt{2L}$ and, by \eqref{eq:support},
+$\E(v\cdot(Y-b))_+\ge q/16\ge16r$ in every unit direction.
+
+Take an $r/(4R)$-net of the sphere of cardinality at most
+$(1+8R/r)^n$, by packing disjoint balls of half the net radius.
+For each net direction require the empirical means of $v\cdot(Y-b)$
+and $(v\cdot(Y-b))_+$ to be within $r$ of their expectations.
+Hoeffding's inequality for ranges of length at most $4R$ bounds the
+exception probability by
+\[
+ 4(1+8R/r)^n\exp(-K_0r^2/(8R^2))\le T^{-40},
+\]
+using $1+8R/r\le T^2$. Moving to any unit direction changes each
+empirical mean by at most $r/2$. Thus $|c-b|\le3r/2$. In every
+direction some kept $y$ satisfies $v\cdot(y-b)\ge16r-3r/2$, whence
+$v\cdot(y-c)\ge13r$. Separation proves \eqref{eq:ball}. Neither the
+net nor the ball inclusion needs to be computed.
+
+\subsection{Stopping at the first negative endpoint}\label{sec:stop}
+
+When a radial evaluation at $z\ne c$ first gives a negative initial label
+at
+\begin{equation}\label{eq:w}
+ w=c+\frac{\sqrt n}{M}\frac{z-c}{|z-c|},
+\end{equation}
+stop the search permanently. If $w\in\Poly$, reject with its hull
+certificate. Otherwise accept if $n\le2^{16}L$. For larger $n$ let
+$\lambda$ denote the scale of the \emph{argument} $z$. It is $1$ for
+the label arguments and the unperturbed midpoint centers, and
+$\sigma=\sqrt{1+s^2}$ for every other argument. Set
+\[
+ \rho=1/(P\sqrt L),\quad\tau=\sqrt{1-\rho^2},\quad
+ K_1=\ceil{2^{14}n/e},\quad H_1=\ceil{8K_1/e}.
+\]
+Query $H_1$ fresh independent points with law
+$Y_z=\rho z/\lambda+\tau G$, $G\sim\gamma$. Accept if there are fewer
+than $K_1$ positives. Otherwise add the first $K_1$ positives to the
+original kept list and reject precisely when their combined hull
+contains $w$.
+
+In any hull check, enumerate affinely independent subsets of size at
+most $n+1$, solving for barycentric coordinates and testing equality
+and nonnegativity. This is finite even for lower-dimensional hulls.
+Indeed any affine dependence on a representation's positive support
+gives a nonzero change of coefficients with sum and weighted point sum
+both zero. Move along it until a coefficient first vanishes and repeat.
+This also compresses explicit representations. Keep the actual query
+indices with every coefficient.
+
+\paragraph{Conditional guarantee.}
+Fix an initial sample satisfying \eqref{eq:ball}. For $n\le2^{16}L$
+the displacement $\sqrt n/M\le r$, so the first hull suffices. For
+larger $n$, call $z$ regular at scale $\lambda$ if
+\begin{equation}\label{eq:regular}
+ |z-c|\ge\sqrt n/2,\qquad q(z/\lambda)\ge e/2,\qquad
+ q(u)=\Pr(\rho u+\tau G\in S).
+\end{equation}
+At such $z$, the conditional mean $b_z$ of $Y_z$ given a positive
+answer satisfies $|b_z-\rho z/\lambda|\le\sqrt{2L}$ by the conditional
+Gaussian bound. The count fails with probability at most $\exp(-K_1)$.
+On a continued list let $\bar y$ be the mean of the first $K_1$
+positives. Then
+\[
+ \E|\bar y-b_z|^2
+ \le\frac{\E|Y_z-\rho z/\lambda|^2}{K_1q(z/\lambda)}
+ \le\frac{2n}{eK_1}\le2^{-13}.
+\]
+Thus $|\bar y-b_z|\le1$ except with additional probability $2^{-13}$.
+For $\alpha=\lambda\sqrt n/(M\rho|z-c|)\le4/(P\sqrt L)<1/2$,
 \[
  \begin{aligned}
- b_0&=100n/e, & D&=[-b_0,b_0]^n, & R&=nb_0, & r&=\frac{e}{100n^2},\\
- m&=\frac{e}{2048n(2+R)}, & s&=\frac{mr}{2n}, &
- M&=\frac{4(R+1)}{r}, & W&=\frac{me}{4}.
+ |w-[(1-\alpha)c+\alpha\bar y]|
+   &=\alpha\big|(1-\rho/\lambda)c-(\bar y-\rho z/\lambda)\big|\\
+   &\le6\alpha\sqrt L\le24/P\le(1-\alpha)r .
  \end{aligned}
 \]
-Here $r$ is the clearance sought at an anchor, $m$ is a margin at
-level one, $s$ is the smoothing scale, $M$ truncates the ray integral
-and $W$ is the curvature threshold. Every point in $D$ has norm at most
-$R$. By the Gaussian second moment,
-\begin{equation}\label{eq:tail}
- \gamma(D^c)\le\Pr_{x\sim\gamma}(|x|>b_0)\le n/b_0^2\le e/100.
+Hence $w\in(1-\alpha)(c+r\ball)+\alpha\bar y$, inside the checked hull.
+The bound holds for every stopped history satisfying
+\eqref{eq:ball} and \eqref{eq:regular}, using only randomness drawn
+after stopping.
+
+\subsection{Controlling selection of the argument}\label{sec:transfer}
+
+Keep the first batch fixed. For $n>2^{16}L$ and either permitted
+$\lambda$ we claim
+\begin{equation}\label{eq:regularprob}
+ \Pr(\lambda X\text{ fails \eqref{eq:regular} at scale }\lambda)
+ \le T^{-1000}.
 \end{equation}
-We continue to write $\lam=\gamma(\,\cdot\mid D)$. Integrals over $D$
-with respect to $\gamma$ retain their original mass.
+Indeed $|X|\ge3\sqrt n/5$ implies the norm condition because
+$3\sqrt L<\sqrt n/10$. The exception has probability at most
+$\exp(9n/50)2^{-n/2}\le\exp(-n/8)$ by the negative exponential moment.
+Also $\E q(X)=\gamma(S)\ge e$. Differentiating the Gaussian density
+in any unit direction gives a Lipschitz constant at most
+$(\rho/\tau)\E|G_1|\le2\rho$ for $q$. The deviation bound gives an
+exception of at most $\exp(-e^2/(128\rho^2))$. Both exponents exceed
+$1001L$ in magnitude.
 
-\subsection{Value and Hessian estimates}
+The stopped argument need not be Gaussian. Instead preassign the draws
+of the ideal lists, filling in skipped centers. Before selection, label
+arguments and midpoint centers have law $\gamma$. Perturbed midpoints
+and matrix arguments have law $\sigma X$. Charge these directly by
+\eqref{eq:regularprob}. At a potential flagged center $x$, condition
+on the history through the choice of basis. Each new argument in
+\eqref{eq:segment} is $x+sZ'$ with likelihood ratio relative to a
+standard perturbation in the $v$ coordinate given by
+$(1-t^2)_+/q_0$ for the inner draw or $2(t^2-1)_+/q_0$ on the
+appropriate half-line and zero elsewhere for the outer draw.
+Each ratio has $L^2$ norm at most $10$ since $q_0>1/3$ and
+$\E(G_1^2-1)^2=2$.
 
-Let $U$ have independent coordinates with common density
+Write $b(x)=\Pr_Z(x+sZ\text{ is irregular at scale }\sigma)$.
+For an indicator $I$ that a particular center is used, conditional
+Cauchy--Schwarz bounds its contribution per fresh argument by
 \[
- k(u)=\tfrac{35}{32}(1-u^2)^3\ind_{\{|u|\le1\}}.
+ \E[I\,10\sqrt{b(X)}]\le10\sqrt{\E b(X)}\le10T^{-500}.
 \]
-It integrates to one, and the polynomial and its first two derivatives
-vanish at both endpoints. In particular $k\in C^2(\R)$. It is the density
-of twice the median of seven independent uniforms on $[0,1]$ minus one,
-as follows from the order statistic density
-$7!v^3(1-v)^3/(3!)^2$ on $[0,1]$.
-
-For an anchor $c\in D$ define
-\begin{equation}\label{eq:ray}
- g_c(z)=\int_0^M\left[1-\ind_S\left(c+\frac{z-c}{a}\right)\right]\dd a,
- \qquad F_c(x)=\E\,g_c(x+sU).
+The last expectation uses the original Gaussian center. No independence
+between $I$ and $X$ is assumed. Summing over \emph{all} candidate
+indices gives an upper bound on stopping at an irregular argument of
+\begin{equation}\label{eq:transfer}
+ (4A+Q(B))T^{-1000}+30NnA\,T^{-500}.
 \end{equation}
-The endpoint $a=0$ is immaterial. For a completed-measurable set use
-a Borel representative to define this bounded, jointly measurable
-integral. A null modification can change an individual ray. However,
-for fixed $a>0,c,x$, the map $U\mapsto c+(x+sU-c)/a$ is nonsingular
-affine. All the laws of $U$ used below have densities. Hence $F_c(x)$
-is independent of the representative for every $c,x$. The Gaussian
-labels and the finitely many ray queries likewise avoid any fixed null
-modification almost surely.
+The actual run agrees with the ideal lists until the first stop. Only
+one fresh biased batch can be used.
 
-\begin{lemma}\label{lem:entries}
-For every input $S$ and every anchor $c\in D$, $F_c$ is $C^2$ on
-$\R^n$. A single membership call gives an unbiased estimate of its value
-in $[0,M]$, or of any specified Hessian entry in $[-A,A]$, where
+\subsection{A first one-sided bound}\label{sec:quarticone}
+
+The deterministic call bound is
+\begin{equation}\label{eq:quarticone}
+ H_0+1+H_1+A+(\depthHom+1)\big[Q(B)+(4+3n)A\big].
+\end{equation}
+The standalone $A$ pays for direct labels. Each radial evaluation
+includes the initial label. Substituting \eqref{eq:hompar} gives
 \[
- A=256M/s^2,\qquad C=nA.
+ B/W=2^{15}n^2P^8L^{9/2},\qquad A=\ceil{256(B/W)^2/n}.
 \]
-In particular $\|D^2F_c(x)\|_{\Frob}\le C$ everywhere.
+In particular $B/W\le T^{15}$, $k(B)+1\le17L$, $\depthHom\le20L$,
+$N\le T^{33}$, $A\le T^{32}$ and $Q(B)\le T^{37}$ by
+\eqref{eq:searchcost} and $L\le T$. Thus \eqref{eq:transfer} is below
+$T^{-400}$. Since $H_0=O(n^2P^3L^2)$, $H_1=O(nP^2)$ and
+$Q(B)=O(n^4P^{16}L^{12})$, the bound in \eqref{eq:quarticone} is
+$O(n^4P^{16}L^{13})$.
+
+Every rejection has a certificate. On far inputs charge the failure
+of \eqref{eq:ball}, the ideal miss \eqref{eq:idealmiss}, the irregularity
+bound \eqref{eq:transfer} and the fresh batch error $\exp(-K_1)+2^{-13}$.
+Their sum is less than $1/100$. A negative mean already certifies
+rejection. At a stop the fresh conditional guarantee applies, and
+otherwise the ideal inequalities give actual certificates. We justify
+completed measurability for both one-sided searches together in
+Section~\ref{sec:measurable}.
+
+\section{Paired observations for the two-sided tests}\label{sec:paired}
+
+Return to the anchors and parameters of Section~\ref{sec:bounded}.
+The matrix in \eqref{eq:hessian} has a centered Gaussian factor. We can
+subtract a second value at the same center without changing its mean.
+Sharing a random scale makes this subtraction effective even with just
+two bits.
+
+\subsection{Two ways to observe the ray}
+
+In the non-adaptive test use \eqref{eq:bit} with $\beta=n^{-1/4}$ and
+cost per observation $b_*=1$. In the adaptive two-sided test use
+$\beta=n^{-1/2}$ and
+\[
+ b_*=\depthRaw=\ceil{\log_2(MT^{250})}.
+\]
+Bisect $[0,M]$ for $\depthRaw$ steps. At a midpoint $a$ query
+$c+(z-c)/a$, moving the upper end on a positive answer and the lower
+end on a negative one. Take $U(z)=g(z)$ equal to the final lower end.
+This tree uses the full displacement $z-c$. It does not normalize the
+direction, rescale the output or require a positive initial endpoint.
+Both methods give $0\le U\le M$ on arbitrary inputs. Use the matching
+observation in the loss estimate.
+
+At a good convex anchor put $f(z)=\min(p(z),M)$. The non-adaptive
+integral equals $f$ almost everywhere. The adaptive tree has
+$|g-f|\le T^{-250}$ almost everywhere, even on wholly excluded rays.
+Indeed for the closure $K$ the tree bisects a threshold clipped at $M$.
+Each of its finitely many fixed scales gives a nonsingular affine
+map of $z$, so changing boundary labels affects only a null set.
+This reasoning also justifies the adaptive queries for completed
+measurable inputs. By \eqref{eq:clip},
+$\|g(\sigma X)-p(\sigma X)\|_2\le T^{-248}+T^{-250}$.
+Thus \eqref{eq:smoothing}--\eqref{eq:smallcurv} still give
+$\LL\le98/P$ and $\HH^2\le T^{-470}$, using
+$4(n^2+n)s^{-4}T^{-496}\le T^{-470}$.
+
+\subsection{The observable second moment}
+
+For fixed $x$ use independent $Z,Z'$ at $z=x+sZ$, $z'=x+sZ'$.
+In the bit test take the \emph{same} independent uniform $a$ for the
+two observations. In the adaptive test evaluate the two trees.
+With $U=U(z)$ and $U'=U(z')$ set
+\[
+ Y=(U-U')D_Z/s^2,\qquad
+ J_0=\frac{(U-U')^2\|D_Z\|_{\Frob}^2}{M^2 n^2},\qquad
+ \mu(x)=\E J_0 .
+\]
+Although $U,U'$ may share the scale, $U'$ is independent of $Z$.
+Since $\E D_Z=0$,
+\begin{equation}\label{eq:pair}
+ \E Y=H(x),\qquad \E\|Y\|_{\Frob}^2=(nM/s^2)^2\mu(x),
+ \qquad \|J_0\|_2\le25 .
+\end{equation}
+For the last bound use $\||Z|^2+\sqrt n\|_4\le5n$, which follows
+from $\E|Z|^8=n(n+2)(n+4)(n+6)\le105n^4$.
+
+\begin{lemma}\label{lem:pilot}
+At a good anchor of a convex set, $\mu(x)\le\beta/4$ at every center
+in either test.
 \end{lemma}
-
 \begin{proof}
-The convolution formula is
-\[
- F_c(x)=\int_{\R^n}g_c(z)s^{-n}\prod_{i=1}^n
-                 k\left(\frac{z_i-x_i}{s}\right)\dd z.
-\]
-Because $g_c$ is bounded and the kernel has two continuous compactly
-supported derivatives, we may differentiate the translated kernel
-twice. The signs from translation cancel and a factor $s^{-2}$ remains.
-Substituting $z=x+su$ cancels the factor $s^{-n}$.
+The function $f$ is $P/512$-Lipschitz. Apply the rotation argument of
+Section~\ref{sec:bounded} to $f(x+sZ)$, this time using the triangle
+inequality in $L^p$ along the arc. For $p=2,4$ and $G_1\sim N(0,1)$,
+\begin{equation}\label{eq:increment}
+ \|f(z)-f(z')\|_p\le(\pi/2)\|G_1\|_p\,sP/512\le3sP/512.
+\end{equation}
+Conditional on position the derivative of a smooth approximation has
+Gaussian law of standard deviation at most $sP/512$. Uniform approximation
+gives \eqref{eq:increment}.
 
-Draw $a$ uniformly from $(0,M)$, independently of $U$, and use the bit
-at the indicated point to form
+In the bit test the excluded intervals in the common variable $a$ are
+nested up to null sets. Given $Z,Z'$ the bits differ with probability
+$|f(z)-f(z')|/M$ almost surely. For the trees the difference of values
+is bounded by $|f(z)-f(z')|+2T^{-250}$. Cauchy--Schwarz with the fourth
+moment of $\|D_Z\|_{\Frob}$ therefore gives, respectively,
 \[
- Z=M\left[1-\ind_S\left(c+\frac{x+sU-c}{a}\right)\right].
+ \mu(x)\le25\frac{3sP}{512M}\le\frac{n^{-1/4}}4,\qquad
+ \mu(x)\le25\left(\frac{3sP/512+2T^{-250}}{M}\right)^2
+       \le\frac{n^{-1/2}}4 .
 \]
-For each row below, replace the listed coordinates of $U$ by independent
-uniforms on $[-1,1]$ before forming $Z$. All remaining coordinates retain
-density $k$, independently.
+Here $s=n^{-1/4}P^{-3/2}L^{-1/2}$ and $2T^{-250}\le sP/512$.
+Only the convex-input analysis uses nesting.
+\end{proof}
+
+\subsection{Limiting the number of centers}
+
+For every symmetric $A_0$ of unit Frobenius norm the Gaussian fourth
+moment gives $\E(A_0:D_Z)^2=2$. By duality and Cauchy--Schwarz in
+\eqref{eq:hessian}, for every input,
+\begin{equation}\label{eq:mean}
+ h(x)\le\|H(x)\|_{\Frob}\le
+ \sqrt2\,\|g(x+sZ)\|_2/s^2\le\BM=2M/s^2 .
+\end{equation}
+This bounds the mean even when individual observations have large
+variance. We use it to shorten the list of centers at which we must
+estimate $\mu$.
+
+\begin{proof}[Proof of Theorems~\ref{thm:non} and~\ref{thm:two}]
+Use the mass, anchor and loss rules of Section~\ref{sec:unpaired}.
+Change the curvature search to \eqref{eq:levels} with $E_0=\BM$.
+At each retained center take two separate batches of pairs. Estimate
+$\mu(x)$ with parameters $(25,\beta/4)$ and the matrix mean with
+$(B_1,t_j/8)$, where $B_1=4n\sqrt\beta\,M/s^2\ge\BM$.
+Disqualify the anchor if any scalar estimate exceeds $\beta/2$ or
+any matrix flags. The mass rule is unchanged. Otherwise accept
+precisely if some surviving anchor passes the loss check. For the
+non-adaptive test all batches, including both members of every pair,
+are scheduled before the first reply.
+
+Conditional on anchors and centers, require all scalar estimates
+accurate and require matrix accuracy wherever the population value
+$\mu(x)\le\beta$. Equation~\eqref{eq:pair} justifies the latter
+requirement on that fixed list. At a passing center $\mu(x)\le3\beta/4$
+on this event, so $h(x)\ge t_j$ forces disqualification. At a good
+anchor Lemma~\ref{lem:pilot} guarantees passage of every scalar test.
+There are at most $JN(\BM)$ additional scalar estimates, and
+$N(\BM)\le N\le T^{23}$. Thus $2T^{-216}$ covers all estimation
+failures. By the original anchor and center arguments the two error
+bounds are
+\[
+ 2T^{-216}+\exp(-10)+64N(\BM)T^{-470}/W^2,\qquad
+ 2T^{-216}+JT^{-96},
+\]
+both below $1/100$.
+
+Allowing $b_*$ even for a direct label gives the deterministic bound
+\begin{equation}\label{eq:twobudget}
+ b_*\left\{\cost(1,e/8)+J\left[Q_{\rm loss}
+ +2\sum_{j=0}^{k(\BM)}N_j
+       \big(\cost(25,\beta/4)+\cost(B_1,t_j/8)\big)\right]\right\}.
+\end{equation}
+The two terms of the sum cost $O(L^2(\BM/W)^2\beta^{-2})$ and
+$O(L^3(B_1/W)^2)$ by \eqref{eq:searchcost}. Since
+\[
+ \BM/W=2nP^6L^2,\qquad B_1/W=4n^2\sqrt\beta\,P^6L^2,
+\]
+their dimension factors are $n^2\beta^{-2}$ and $n^4\beta$.
+Multiplication by $J=O(P^4)$ and substitution of the two choices of
+$(\beta,b_*)$ give $O(n^{15/4}P^{16}L^7)$ for shared bits and
+$O(n^{7/2}P^{16}L^8)$ for adaptive trees, since $\depthRaw=O(L)$.
+The claimed bounds follow from $P=O(1/\eps)$ and $L=O(\ell)$.
+\end{proof}
+
+\section{Turning excess variance into a certificate}\label{sec:variance}
+
+Return to the homogeneous tree \eqref{eq:hompar} and the sampled
+anchor of Section~\ref{sec:end}. A large variance estimate can
+disqualify an anchor in a two-sided test. Here it must lead to new
+queries. A large change of the radial function over a short distance
+will suffice, since the ball in the original hull can pay for the
+distance. We locate such a pair by splitting variance into a local
+term and an integral of squared gradients.
+
+Keep the label and midpoint trials, $A,d,r$ and the initial endpoint
+rule unchanged. Set
+\[
+ \beta=n^{-1/2},\qquad \xi=\frac V{16}\sqrt{\beta/L}.
+\]
+As before, all numerical estimates initially refer to ideal trees.
+
+\subsection{An ordered pair of rays}\label{sec:ordered}
+
+Consider the strict inequality
+\begin{equation}\label{eq:ordered}
+ g(z)>g^+(z')+|z-z'|/r .
+\end{equation}
+Writing $\Delta=g(z)-g^+(z')$, we have
+\[
+ p^-(z)=\frac{g^+(z')}{g(z)}p^+(z')
+       +\frac{\Delta}{g(z)}\left(c+\frac{z-z'}{\Delta}\right),
+\]
+where the first term is omitted if $z'=c$. The point in parentheses
+lies in $c+r\ball$, hence in $\Poly$ on \eqref{eq:ball}. It need
+not itself have a positive label. Whenever \eqref{eq:ordered} holds,
+check membership of $p^-(z)$ in the actual hull of the kept positives
+and $p^+(z')$ when present. Reject with the resulting indices and
+coefficients only if this check succeeds. Accept on a failed check.
+The ball inclusion is used solely to show success on far inputs.
+
+\subsection{Searching at a center of high variance}\label{sec:high}
+
+For $x\in D$ let $\eta(x)=\Var(g(x+sZ))/V^2$. We seek
+\eqref{eq:ordered} given $\eta(x)\ge\beta/4$. Two useful bounds are
+\begin{equation}\label{eq:scale}
+ 4s/r+20\sqrt L\,\delta\le\xi/4,\qquad \|g(x+sZ)\|_8\le V .
+\end{equation}
+For the first, substitute $s=2^{-9/2}P^{-2}L^{-5/4}\sqrt\beta$,
+$\xi=P^2L\sqrt\beta$, $r=128/P$, $d\le s/16$ and
+$\delta\le d/(64\sqrt L)$. For the second use \eqref{eq:bracket},
+$|x-c|\le2R$ and $\||Z|\|_8\le105^{1/8}\sqrt n\le2\sqrt n$.
+
+\paragraph{Variance identity.}
+Set $t_0=s^2/(2n)$. For $t_0\le t\le s^2$ define
+\[
+ y_t=x+\sqrt{s^2-t}\,Z,\quad f_t(y)=\E_G g(y+\sqrt t\,G),\quad
+ K_t(y)=\E_G[G g(y+\sqrt t\,G)]=\sqrt t\,\nabla f_t(y),
+\]
+where $G$ denotes a fresh standard Gaussian vector. Then
+\begin{equation}\label{eq:heat}
+ V^2\eta(x)=\E_Z\Var_G(g(y_{t_0}+\sqrt{t_0}G))
+       +\int_{t_0}^{s^2}\E_Z|K_t(y_t)|^2\,\frac{\dd t}{t}.
+\end{equation}
+Indeed let $P_u$ denote Gaussian convolution of variance $u$.
+Using $\partial_t f_t=\tfrac12\Delta f_t$ and the Laplacian product rule,
+\[
+ \frac{\dd}{\dd t}P_{s^2-t}(f_t^2)(x)
+  =P_{s^2-t}\big(f_t\Delta f_t-\tfrac12\Delta(f_t^2)\big)(x)
+  =-P_{s^2-t}|\nabla f_t|^2(x).
+\]
+For fixed parameters and $t\ge t_0>0$, derivatives of the convolution
+grow at most linearly by \eqref{eq:bracket}. This justifies the
+differentiation and Gaussian integration by parts on the open interval
+and passage to the endpoints by domination. The terminal value is
+$(\E g(x+sZ))^2$. Adding the conditional variance to the initial value
+gives $\E g(x+sZ)^2$. Integration proves \eqref{eq:heat} without any
+regularity assumption on the angular labels.
+
+\paragraph{Pairs at small separation.}
+Use $J_r=\ceil{2^{16}/\beta^2}$ independent trials, each with a new
+$y_{t_0}$ and independent conditional draws
+\[
+ z=y_{t_0}+\sqrt{t_0}G,\qquad z'=y_{t_0}+\sqrt{t_0}G'.
+\]
+Test \eqref{eq:ordered}. If the first term of \eqref{eq:heat} is at
+least $\beta V^2/8$, then by conditional exchangeability
+\[
+ \|(g(z)-g(z'))_+\|_2^2
+ =\E_Z\Var_G(g(y_{t_0}+\sqrt{t_0}G))\ge\beta V^2/8.
+\]
+The $L^2$ norm of the rounding and distance corrections together is
+at most $\delta(8\sqrt L+1)+\sqrt{2nt_0}/r\le\xi/4$ by
+\eqref{eq:scale}. By contraction of the positive part, the corrected
+positive gap has $L^2$ norm at least $V\sqrt\beta/8$. Its fourth moment
+is at most $V^4$ since it is bounded by $g(z)$. Cauchy--Schwarz applied
+to its square on its support gives success probability at least
+$\beta^2/4096$. All trials miss with probability at most $\exp(-16)$.
+
+\paragraph{Finding a gradient.}
+Use $J_g=\ceil{16V^2/\xi^2}$ independent candidates. Draw $t$ with
+density $1/(t\log(2n))$ on $[t_0,s^2]$ and draw $y_t$ as above.
+One can obtain $t$ by accepting a uniform draw on this interval with
+probability $t_0/t$. Skip candidates with $|y_t-c|>16\sqrt{nL}$.
+For each remaining candidate estimate $K_t(y_t)$ from fresh observations
+$G g(y_t+\sqrt t\,G)$ with parameters $(4V\sqrt n,\xi/4)$. Indeed
+\[
+ \big\||G|g(y_t+\sqrt t\,G)\big\|_2
+ \le M(16\sqrt{nL}+\sqrt{n+2})\le4V\sqrt n
+\]
+by the fourth Gaussian moment. Select the first estimate of norm at
+least $3\xi/2$, if any, and normalize it to a unit vector $v$.
+
+Suppose the integral in \eqref{eq:heat} is at least $\beta V^2/8$.
+Since $\log(2n)\le L$, under the sampling law
+$\E|K_t(y_t)|^2\ge\beta V^2/(8L)=32\xi^2$. For fixed $y$,
+Cauchy--Schwarz against unit vectors gives
+\[
+ |K_t(y)|^2\le\E_G g(y+\sqrt t\,G)^2 .
+\]
+A skip requires $|Z|>8\sqrt{nL}$, an event of probability at most
+$T^{-15}$ by the exponential moment of $|Z|^2/4$. At each fixed $t$ the
+marginal of $y_t+\sqrt t\,G$ is that of $x+sZ$. Cauchy--Schwarz and
+\eqref{eq:scale} thus bound the omitted expectation by
+$V^2T^{-7}\le16\xi^2$. On retained candidates the same unit-vector bound
+and \eqref{eq:bracket} give $|K_t(y_t)|\le2V$. The unconditional chance
+of retention with norm at least $2\xi$ is consequently at least
+$(16\xi^2-4\xi^2)/(4V^2)=3\xi^2/V^2$. Except with probability
+$\exp(-48)+J_gT^{-256}$, some candidate triggers and the first selected
+one satisfies $v\cdot K_t(y_t)\ge3\xi/2-\xi/4\ge\xi$.
+
+\paragraph{Converting the gradient into an ordered pair.}
+For the selected candidate use $J_d=\ceil{64V^2/\xi^2}$ fresh trials.
+Draw a standard Gaussian $G_\perp$ on $v^\perp$ and independently
+$b>0$ with density $b\exp(-b^2/2)$, the norm of a two-dimensional
+standard Gaussian. Test \eqref{eq:ordered} on
+\[
+ z=y_t+\sqrt t(G_\perp+bv),\qquad z'=y_t+\sqrt t(G_\perp-bv).
+\]
+The difference of the two one-dimensional densities is
+$u\exp(-u^2/2)$ on the entire line. Hence for a successful selection,
+\begin{equation}\label{eq:gradient}
+ \E[g(z)-g(z')]=\sqrt{2\pi}\,v\cdot K_t(y_t)\ge2\xi.
+\end{equation}
+Since $\E b^2=2$ and $|y_t-c|\le16\sqrt{nL}$, the expected corrections
+are at most $4s/r+20\sqrt L\,\delta\le\xi/4$ and $\|g(z)\|_2\le2V$.
+Cauchy--Schwarz gives success at least $\xi^2/(4V^2)$ per trial,
+hence miss probability at most $\exp(-16)$.
+
+Run both searches until a certificate is found, omitting the last trials
+if no gradient candidate qualifies. Since one term of \eqref{eq:heat}
+is at least $\beta V^2/8$, the ideal miss probability is at most
+\begin{equation}\label{eq:highmiss}
+ 2\exp(-16)+J_gT^{-256}.
+\end{equation}
+The total number of radial evaluations is at most
+$D_g=2J_r+J_g\cost(4V\sqrt n,\xi/4)+2J_d$.
+
+\subsection{Paired estimation and choice of branch}\label{sec:pilotone}
+
+By \eqref{eq:mean} and \eqref{eq:scale}, $h(x)\le\BV=2V/s^2$ for
+$x\in D$. Use \eqref{eq:levels} with $E_0=\BV$ and put
+$N^0=N(\BV)$. At each retained center take independent pairs of
+Gaussian perturbations with $U=g(x+sZ)$, $U'=g(x+sZ')$. In separate
+fresh batches estimate
+\[
+ \eta(x)=\E[(U-U')^2/(2V^2)],\qquad
+ H(x)=\E[(U-U')D_Z/s^2].
+\]
+For the first use $(4,\beta/4)$ by \eqref{eq:scale}. For the second
+use $(B_p,t_j/8)$, where $B_p=32n\sqrt\beta\,V/s^2$.
+
+This matrix bound is needed only when $\eta(x)\le\beta$. On
+$|Z|\le4\sqrt n$, the contribution to the second moment before
+division by $s^4$ is at most $(17n)^2\,2\beta V^2$. The complement
+has probability at most $\exp(-3n)$ by the Gaussian exponential moment.
+By H\"older's inequality,
+\[
+ \big\||U-U'|\,\|D_Z\|_{\Frob}\big\|_4
+ \le 2V\,\big\||Z|^2+\sqrt n\big\|_8\le16nV,
+\]
+since $\E |Z|^{16}=n(n+2)\cdots(n+14)\le2027025 n^8<7^8 n^8$.
+Cauchy--Schwarz bounds the tail contribution by
+$256n^2V^2\exp(-3n/2)\le256n^2V^2\beta$.
+Now $2\cdot17^2+256<32^2$, proving the bound.
+
+Conditional on the centers, require accuracy of every variance estimate
+and of all matrix estimates where $\eta(x)\le\beta$. This costs at most
+$2N^0T^{-256}$. If any variance estimate exceeds $\beta/2$, use only
+the first such center for Section~\ref{sec:high}, even if an earlier
+matrix flagged. Its true variance ratio exceeds $\beta/4$ on the
+accuracy event. If no estimate exceeds $\beta/2$, all retained centers
+have $\eta(x)\le3\beta/4$ on that event, so every needed matrix estimate
+is accurate. Only in this second branch do we use the flags.
+
+\paragraph{Choosing directions.}
+At the first flag use $\mathbf w,\mathbf w'$ from Section~\ref{sec:flags}. For
+$I=\{i:\mathbf w'_i<t_j/(8\sqrt n)\}$ we have
+\[
+ |\mathbf w_I|\le|\mathbf w'_I|+t_j/4\le3t_j/8,\qquad |\mathbf w|\ge t_j/2 .
+\]
+An index drawn with probabilities $\mathbf w_i^2/|\mathbf w|^2$ therefore has chance
+at least $1-9/16=7/16$ to give
+$v_i^\top H(x)v_i\le-W/(16\sqrt n)$. Use $32$ independent indices
+with replacement and $A$ fresh trials per draw. The chance of no good
+direction is at most $(9/16)^{32}$. For a good direction the raw gap
+in \eqref{eq:segmentid} has mean at least $d/q_0>2d$, since
+$2\phi(1)<1/2$. Thus \eqref{eq:segmentprob} applies and $\exp(-16)$
+covers the chance of missing on the first good draw.
+
+\subsection{Selection through two successive choices}\label{sec:selection}
+
+Put
+\[
+ Q_p=2\sum_{j=0}^{k(\BV)}N_j\big[\cost(4,\beta/4)+\cost(B_p,t_j/8)\big].
+\]
+All new radial arguments have reference scale $\sigma$ for the endpoint
+rule. For each original center index preassign the randomness of every
+possible variance search independently of the estimates selecting that
+index. Ignoring skips, the arguments of the nearby pairs and of the
+gradient observations at fixed $t$ equal the original center plus
+Gaussian noise of covariance $s^2I_n$. The same holds for the arguments
+in $Q_p$. Charge these unselected marginals by \eqref{eq:regularprob}.
+
+The final signed draws in \eqref{eq:gradient} depend on both the center
+and the gradient candidate. Given the choices and $y_t,t,v$, each
+fresh signed draw has likelihood ratio $\sqrt{2\pi}(\pm v\cdot G)_+$
+relative to a Gaussian perturbation of variance $t$ at $y_t$. Its
+$L^2$ norm is $\sqrt\pi<2$. Apply conditional Cauchy--Schwarz as in
+Section~\ref{sec:transfer}, remove the selection indicator and integrate
+over the original center, $t$ and $y_t$ for each possible pair of
+indices. At fixed $t$ the reference argument
+$X+\sqrt{s^2-t}\,Z+\sqrt t\,G$ has law $\sigma X$. Thus each such
+argument costs at most $2T^{-500}$. Curvature trials retain the bound
+$10T^{-500}$. In the large dimension regime the total probability of
+stopping at an irregular argument is at most
+\begin{equation}\label{eq:double}
+ (4A+Q_p+N^0 D_g)T^{-1000}
+ +10N^0(96A+2J_gJ_d)T^{-500}<T^{-400}.
+\end{equation}
+In particular the second term accounts for all $N^0J_g$ possible
+center and candidate pairs. These lists are used for the probability
+bound only. For the inequality use $N^0\le T^{33}$, $A\le T^{32}$,
+$Q_p\le T^{40}$, $D_g\le T^{10}$ and $J_gJ_d\le T^{20}$. The last
+three follow from $B_p\le8B$, $\cost(4,\beta/4)\le T^4$,
+$Q(B)\le T^{37}$ and $\xi^2/V^2=\beta/(256L)$.
+
+\newpage
+\subsection{The complete one-sided tester}\label{sec:procedure}
+
+Algorithm~\ref{alg:one} uses the parameters in \eqref{eq:hompar} and
+Sections~\ref{sec:end} and~\ref{sec:high}. All loops use fresh draws
+except for the specified sharing within a trial. Take centers in order
+of scale and then draw index. Every query appends its point and bit to
+the transcript. A terminal instruction inside a subroutine ends the
+entire test. In calls to \textsc{Report}, a point stands for its query index.
+Omit an upper endpoint when its argument equals $c$. Accept on a
+sampling degeneracy lacking a certificate.
+
+\newcounter{algorithm}
+\newcommand{\step}[2]{\textnormal{#1}& #2\\}
+\newcommand{\nest}{\advance\leftskip by 1.15em\relax}
+\newcommand{\Ray}{\textsc{Ray}}
+\newcommand{\Report}{\textsc{Report}}
 \begin{center}
-\renewcommand{\arraystretch}{1.18}
-\begin{tabular}{@{}llll@{}}
+\begin{minipage}{\linewidth}
+\refstepcounter{algorithm}\label{alg:one}
+\small
+\noindent\textbf{Algorithm \thealgorithm. Adaptive one-sided Gaussian convexity test}\par
+\smallskip
+\renewcommand{\arraystretch}{1.17}
+\begin{tabular}{@{}r@{\hspace{.9em}}>{\raggedright\arraybackslash}p{\dimexpr\linewidth-2.4em\relax}@{}}
 \toprule
-Target & Uniform coordinates & Scalar draw & Absolute bound\\
+\step{1}{\textbf{Terminal procedure} \Report$(i_-,\mathcal I_+)$ for a negative query and positive query indices}
+\step{2}{\nest Find $i_1,\ldots,i_k\in \mathcal I_+$, $k\le n+1$, and $\omega_j\ge0$ with
+$\sum_j\omega_j=1$ and $\sum_j\omega_jx_{i_j}=x_{i_-}$ by the hull check of Section~\ref{sec:stop}. Accept if infeasible.}
+\step{3}{\nest \textbf{Return reject} with $(i_-,(i_1,\omega_1),\ldots,(i_k,\omega_k))$.}
 \midrule
-$F_c(x)$ & none & $Z$ & $M$\\
-$\partial_{ii}F_c(x)$ & $i$ & $2Zk''(U_i)/s^2$ & $66M/s^2$\\
-$\partial_{ij}F_c(x)$, $i\ne j$ & $i,j$ &
- $4Zk'(U_i)k'(U_j)/s^2$ & $196M/s^2$\\
+\step{4}{\textbf{Procedure} \Ray$(z,\lambda)$ for every normalized evaluation of $g$ or $g^+$}
+\step{5}{\nest If $z=c$, return two zeros with no endpoint indices.}
+\step{6}{\nest Query the initial endpoint $w$ of \eqref{eq:w}. If negative, end the test via steps 7--9. Otherwise go to step 10.}
+\step{7}{\nest\nest If $w\in\Poly$, call \Report$(i_w,\mathcal I_0)$.}
+\step{8}{\nest\nest If $n\le2^{16}L$, accept.}
+\step{9}{\nest\nest Query the $H_1$ fresh points of Section~\ref{sec:stop} using $z,\lambda$.
+Accept if fewer than $K_1$ are positive. Otherwise call \Report$(i_w,\mathcal I_0\cup \mathcal I_1)$ with the first $K_1$ new positive indices $\mathcal I_1$.}
+\step{10}{\nest With a positive initial label, bisect $\depthHom$ times as in Section~\ref{sec:bracket}.
+Return the scaled ends and the indices of all recorded endpoints.}
+\midrule
+\step{11}{\textbf{Main procedure} on input $n,\eps$ and the membership oracle}
+\step{12}{\nest Query the $H_0$ points of Section~\ref{sec:anchorball}. Keep indices $\mathcal I_0$ of the first $K_0$ positives in $D$. Accept if too few. Form their hull $\Poly$ and mean $c$.}
+\step{13}{\nest Accept if $|c|>3\sqrt L$. Query $c$. If negative call \Report$(i_c,\mathcal I_0)$.}
+\step{14}{\nest Use \Ray$(z,\lambda)$ for \emph{every} radial argument, including both members of every pair and every gradient observation. Set $\lambda=1$ for the unperturbed $X$ in steps 15--16 and $\lambda=\sigma$ otherwise.}
+\step{15}{\nest Try $A$ Gaussian $X$, skipping $X\notin D$. Query $X$ and its bracket. If positive with $g(X)>1$, call \Report{} for $p^-(X)$ with $c,X$. If negative with $g^+(X)<1$, call \Report{} for $X$ with $c,p^+(X)$.}
+\step{16}{\nest Try $A$ midpoint triples $(X,X+sZ,X-sZ)$. On \eqref{eq:gap} call \Report{} for $p^-(X)$ with $c$ and the recorded upper positives.}
+\step{17}{\nest Draw the lists \eqref{eq:levels} with $E_0=\BV$. For each center in $D$ compute the two paired estimates of Section~\ref{sec:pilotone}. Store flags and bases.}
+\step{18}{\nest \textbf{If} any $\widehat\eta>\beta/2$, take the first such center and ignore all flags.}
+\step{19}{\nest\nest Try $J_r$ nearby pairs. Then search up to $J_g$ gradient candidates as in Section~\ref{sec:high}, trying $J_d$ signed pairs at the first qualifying candidate.}
+\step{20}{\nest\nest As soon as \eqref{eq:ordered} holds in either search, call \Report{} for $p^-(z)$ with $\mathcal I_0$ and the upper positive for $z'$ if present. Accept if no gap occurs.}
+\step{21}{\nest \textbf{Otherwise}, accept if no flag occurs. At the first flag draw $32$ independent indices with replacement, choosing $i$ with probability $\mathbf w_i^2/|\mathbf w|^2$.}
+\step{22}{\nest For each draw try $A$ triples \eqref{eq:segment}. On \eqref{eq:gap} call \Report{} for $p^-(y)$ with $c$ and the recorded upper positives. Accept on exhaustion.}
 \bottomrule
 \end{tabular}
+\end{minipage}
 \end{center}
-Integration in $a$ gives $g_c(x+sU)$ conditionally on $U$. The factors
-two and four cancel the replacement densities, leaving precisely the
-differentiated kernel in each row. The product rule on $[-1,1]$ gives
-$|k'|\le6(35/32)\le7$ and $|k''|\le30(35/32)\le33$. This proves all
-three bounds. Summing the squares of the $n^2$ entry bounds gives the
-Frobenius estimate.
+
+\newpage
+\subsection{Completed measurability}\label{sec:measurable}
+
+For Borel inputs all choices, including the rotations and the finite
+hull checks, are measurable with fixed tie conventions. For an arbitrary
+completed-measurable input choose a Borel representative and a Borel
+Lebesgue null set containing the difference. The subprobability law
+of the kept mean on reaching its computation is absolutely continuous.
+Indeed each predetermined list of indices has a mean with a density
+before selection, and there are finitely many lists.
+
+For almost every such anchor $c$, each possible fixed radius $\sqrt n/a$
+of a normalized query, including $\sqrt n/M$, meets the null difference
+only on a surface-null set of directions. This follows by integrating
+over $c$ first for each direction and applying Fubini, then taking the
+finite union over dyadic midpoint scales. In dimension one use counting
+measure on the two directions. Given the initial batch, the ideal
+arguments have absolutely continuous marginals, also for the chosen
+directions by the density bounds of Sections~\ref{sec:transfer}
+and~\ref{sec:selection}. Polar coordinates therefore exclude the
+exceptional directions almost surely. Queries of $c$, direct Gaussian
+labels and fresh biased samples also avoid the null difference.
+The two runs agree up to any first possible discrepancy, and stopping
+only removes subsequent searches. This proves almost sure agreement
+without assuming measurability of every restriction to a fixed sphere.
+
+\subsection{Success and query count}
+
+\begin{proof}[Proof of Theorem~\ref{thm:one}]
+The only rejecting instruction returns a verified convex combination
+of queried positives equal to a queried negative. Thus every convex
+input is accepted. On a far input $\gamma(S)\ge e$. Charge the initial
+batch failure as in \eqref{eq:ball}. A negative mean already gives a
+certificate. For a positive eligible anchor, if $\HH<W$ the argument
+of Section~\ref{sec:drift} applies. Otherwise \eqref{eq:miss} finds
+a qualifying center except with probability $T^{-96}$. With accurate
+estimates, either \eqref{eq:highmiss} applies to the first high-variance
+center or a flag leads to the sampled directions. The total ideal miss
+probability is at most
+\[
+ T^{-96}+2N^0T^{-256}+2\exp(-16)+J_gT^{-256}
+          +(9/16)^{32}+\exp(-16).
+\]
+On \eqref{eq:ball} all the indicated actual hull checks succeed if
+no initial negative interrupts the run. For an interruption charge
+\eqref{eq:double} and the error of the single fresh batch. Adding
+$\exp(-K_0)+T^{-40}+T^{-400}+\exp(-K_1)+2^{-13}$ to the ideal
+bound gives less than $1/100$, using $K_0,K_1\ge16$ and $T\ge2^{17}$.
+
+A deterministic bound, allowing both final searches in the count, is
+\begin{equation}\label{eq:onebudget}
+ H_0+1+H_1+A+(\depthHom+1)\big[Q_p+100A+D_g\big].
+\end{equation}
+Here $100A$ covers one label argument and three midpoint arguments
+per trial, plus three arguments for each of $32$ direction draws per
+trial. The paired scalar and matrix terms cost, respectively,
+\[
+ \begin{aligned}
+ O(L^2(\BV/W)^2\beta^{-2})&=O(n^3P^{16}L^{11}),\\
+ O(L^3(B_p/W)^2)&=O(n^{7/2}P^{16}L^{12}),
+ \end{aligned}
+\]
+since $\BV=B/(2n)$ and $B_p=8\sqrt\beta\,B\ge\BV$.
+Also $J_r=2^{16}n$, $J_g=\ceil{2^{12}L\sqrt n}$,
+$J_d=\ceil{2^{14}L\sqrt n}$ and
+$\cost(4V\sqrt n,\xi/4)=(256L+1)\ceil{2^{24}L n^{3/2}}$.
+Hence $D_g=O(n^2L^3)$, paid once, and $A=O(n^3P^{16}L^9)$.
+Using $\depthHom+1=O(L)$ and the batch bounds of Section~\ref{sec:quarticone}
+gives $O(n^{7/2}P^{16}L^{13})=O(n^{7/2}\eps^{-16}\ell^{13})$.
 \end{proof}
 
-\subsection{An interior anchor for a convex set}
+\section{The obstruction to finite point descriptions}\label{sec:limits}
 
-Suppose $S$ is convex and $\gamma(S)\ge e/4$. Its closure $K$ differs
-from $S$ by a null set. Call $c$ \emph{good} if $c\in D$ and
-$\overline B(c,r)\subseteq K$. Goodness will be used only in the
-completeness proof.
+A null change of a measurable input preserves its distance to convexity.
+To obtain a compact counterexample we need a set with strict distance
+slack before deleting the query support. Alternating strips in Gaussian
+probability coordinates give the exact slack.
 
-\begin{lemma}\label{lem:anchor}
-For an independent $c\sim\gamma$,
-\begin{equation}\label{eq:anchor}
- \Pr(c\text{ is good})\ge e/4-e/100-2n^2r\ge e/5.
-\end{equation}
-For a good $c$ let
-$p_c(z)=\inf\{a>0:c+(z-c)/a\in K\}$. Then $F_c$ is convex on $D$ and
-\begin{equation}\label{eq:smoothing}
- |F_c(x)-p_c(x)|\le ns/r=m/2\qquad(x\in D).
-\end{equation}
-\end{lemma}
-
-\begin{proof}
-For the $i$th coordinate vector $v_i$, consider the points $c\in K$
-with $c+nr v_i\notin K$. On any parallel line their section lies in a
-terminal interval of length at most $nr$, by convexity. Conditioning on
-the other coordinates leaves a one-dimensional Gaussian density bounded
-by one. The same bound holds for the negative shift. A union bound over
-the $2n$ shifts costs at most $2n^2r$. If they all lie in $K$, their
-convex hull contains the ball of radius $r$ about $c$, since
-$\|z\|_1\le\sqrt n|z|$. Subtracting the tail in \eqref{eq:tail}
-proves \eqref{eq:anchor}.
-
-The function $w\mapsto p_c(c+w)$ is the gauge of $K-c$. It is finite,
-nonnegative, positively homogeneous and bounded by $|w|/r$. To see
-subadditivity, if $w_i\in a_i(K-c)$ with $a_i>0$, convexity gives
-$w_1+w_2\in(a_1+a_2)(K-c)$. Take infima. This also gives the
-$1/r$-Lipschitz bound by applying subadditivity in both directions.
-Thus $p_c$ is convex, including when $K$ is unbounded. Admissible
-scales form an upper interval, possibly all of $(0,\infty)$. Closedness
-gives $\{p_c\le u\}=c+u(K-c)$ for every $u>0$, in particular
-$K=\{p_c\le1\}$.
-
-For all $x\in D$ and $|U_i|\le1$,
+\begin{proof}[Proof of Theorem~\ref{thm:null}]
+Let $\Phi$ denote the one-dimensional Gaussian distribution function.
+For an integer $k\ge1$ set
 \[
- p_c(x+sU)\le(2R+ns)/r<M,
+ S_k=\left\{x:\Phi(x_1)\in
+       \bigcup_{j=0}^{k-1}[j/k,(j+1/2)/k)\right\}.
 \]
-since $ns=mr/2<1$. For the representative $K$ the length of the
-excluded interval in \eqref{eq:ray} therefore equals the gauge on this
-whole neighborhood. The smoothed function for $S$ agrees with that for
-$K$, so $F_c(x)=\E p_c(x+sU)$ on $D$. This average is convex and its
-distance from $p_c(x)$ is at most $ns/r$. The Hessian is positive
-semidefinite in the interior and hence on $D$ by continuity.
+Its mass is $1/2$. On the uniform coordinate $u=\Phi(x_1)$ the
+primitive from zero of $2\ind_{S_k}-1$ lies between $0$ and $1/(2k)$.
+The integral of the sign over any interval is therefore at most
+$1/(2k)$. Each section of a convex $K$ parallel to the first axis
+is an interval, possibly empty. Fubini gives
+\[
+ \gamma(S_k\triangle K)
+ =\tfrac12-\int_K(2\ind_{S_k}-1)\dd\gamma
+ \ge\tfrac12-\frac1{2k}.
+\]
+A slab selecting one positive interval attains equality.
+
+Choose $k$ so that this bound strictly exceeds $\eps$. Enlarge the
+common null support of the empty-input queries to a Borel null set
+$N$. By inner regularity choose compact $S\subset S_k\setminus N$
+with $\gamma(S_k\setminus S)<1/2-1/(2k)-\eps$. Then
+$d_\gamma(S,\Cvx)>\eps$. Couple the runs on $S$ and the empty set
+with the same random draws. Almost surely every empty-input query
+misses $S$. Induction gives identical answers and decisions.
+The range of a fixed decoder on finite strings is countable, hence
+null. More generally a countable sequence of singular query marginals
+on the all-zero path is covered by the union of their null supports.
 \end{proof}
 
-\subsection{A margin at level one}
+To see sharpness, if the mass differs from $1/2$ the empty set or all
+of $\R^n$ gives distance below $1/2$. At mass $1/2$ the Lebesgue density
+theorem and positivity and continuity of $\phi_n$ give a ball on which
+the relative Gaussian mass of $S$ exceeds $1/2$. This ball improves on
+the empty comparator. The obstruction concerns descriptions of exact
+points. An oracle that samples a real point inside a described cell
+would have different semantics.
 
-For a label $y\in\{0,1\}$ and a real prediction $z$ define
-\[
- \clip(q)=\min(1,\max(0,q)),\qquad
- \ell_m(y,z)=\clip\left(1+(2y-1)\frac{z-1}{m}\right).
-\]
-The loss lies in $[0,1]$ and is $1/m$-Lipschitz in $z$. It charges one
-for a wrong label and decreases linearly to zero over a margin of width
-$m$ on the correct side. The two statistics at a retained anchor are
-\[
- L_c=\int_D\ell_m(\ind_S(x),F_c(x))\dd\gamma(x),\qquad
- H_c^2=\int_D\|(D^2F_c(x))_-\|_{\Frob}^2\dd\gamma(x).
-\]
+\subsection{Limits of the statistics}
 
-\begin{lemma}\label{lem:shell}
-For a convex input of mass at least $e/4$ and a good anchor,
-\begin{equation}\label{eq:good}
- L_c\le16n(2+R)m=e/128,\qquad H_c=0 .
-\end{equation}
-\end{lemma}
+\paragraph{Labels cannot be omitted.}
+In dimension one take $S=\{|x|\le1\}\cup\{|x|\ge2\}$ with $c=0$.
+The untruncated excluded scales form $(|z|/2,|z|)$ up to endpoints.
+Their length $|z|/2$ and its Gaussian smoothing are convex. Yet any
+interval meeting both $[0,1]$ and $[2,3]$ contains $(1,2)$, while
+other intervals miss at least one of the two selected pieces.
+Their three Gaussian masses have a positive minimum, a lower bound on
+the distance. This example explains the role of \eqref{eq:dichotomy}.
 
-\begin{proof}
-Lemma~\ref{lem:anchor} gives $H_c=0$. By \eqref{eq:smoothing} the loss
-vanishes up to a null set outside $|p_c-1|\le2m$. This shell lies between
-the dilates with factors $1-4m$ and $1+4m$. To control their masses set
-\[
- V(u)=\gamma(c+u(K-c))
-     =\int_K u^n\phi(c+u(z-c))\dd z.
-\]
-On $1/2\le u\le3/2$ the derivative of the integrand is bounded by a
-polynomial in $|z|$ times a decaying Gaussian, for fixed $c,n$. Thus
-differentiation is valid even for unbounded $K$. Substituting
-$x=c+u(z-c)$ back into the derivative and enlarging the integration
-region after taking absolute values gives
-\[
- |V'(u)|\le\frac1u\int_{\R^n}|n-x\cdot(x-c)|\dd\gamma(x)
-       \le2(2n+R\sqrt n)\le2n(2+R).
-\]
-Since $4m<1/2$, the mass difference is at most $8m\cdot2n(2+R)$.
-\end{proof}
+\paragraph{A strict ordered gap still requires a hull check.}
+In dimension two consider the convex strip
+$S=\{x:|x_2|\le\sqrt2/M\}$, with $c=0$ the mean of a symmetric list
+of positives. Every initial endpoint is positive. For
+$z=(0,\sqrt2)$ every midpoint of the normalized bisection is negative,
+so $g(z)=M-\delta$. Take $z'=c$. Then $g^+(z')=0$ and
+$M-\delta>\sqrt2/r$, giving \eqref{eq:ordered}. But the recorded
+negative is outside the strip and hence outside the hull of the
+positives. Here \eqref{eq:ball} fails. The explicit feasibility check
+in Algorithm~\ref{alg:one} prevents a false rejection.
 
-\subsection{A dichotomy for every measurable input}
+\paragraph{A single direction can lose the signal.}
+The zero function and $x_1^2-x_2^2$ have the same Hessian trace.
+Even a full matrix estimate can misidentify the strongest direction.
+At threshold one in dimension $49$, take true diagonal
+$(0,-1/12,\ldots,-1/12)$ and estimate $(-1/8,-1/12,\ldots,-1/12)$.
+The Frobenius error is $1/8$ and the estimated negative part has norm
+above $1/2$. Its most negative entry corresponds to a flat direction.
+This is why the test keeps the basis and samples using the whole
+negative diagonal.
 
-\begin{proposition}\label{prop:witness}
-For every $S$ and every $c\in D$,
-\begin{equation}\label{eq:setdistance}
- d_\gamma(S,\Cvx)\le\gamma(D^c)+L_c+\frac{\sqrt{\gamma(D)}}{m}H_c
-             \le e/100+L_c+H_c/m .
-\end{equation}
-If $d_\gamma(S,\Cvx)\ge e$ and $L_c\le e/4$, then $H_c>W$. For a
-fresh $x\sim\gamma$ the event
-\begin{equation}\label{eq:witness}
- x\in D\quad\text{and}\quad \|(D^2F_c(x))_-\|_{\Frob}\ge W/2
-\end{equation}
-then has probability at least $W^2/(2C^2)$.
-\end{proposition}
-
-\begin{proof}
-For any finite convex $G$ on $\R^n$, the sublevel set $K_G=\{G\le1\}$
-is closed and convex. A disagreement at $x$ forces
-$\ell_m(\ind_S(x),G(x))=1$, including the tie $G(x)=1$ when $x\notin S$.
-Hence on $D$,
-\[
- \ind_{S\triangle K_G}(x)
- \le\ell_m(\ind_S(x),F_c(x))+|G(x)-F_c(x)|/m.
-\]
-Integrate, charge $\gamma(D^c)$ for the omitted points and take the
-infimum over $G$. Applying \eqref{eq:distance} with
-$\lam=\gamma(\,\cdot\mid D)$ multiplies the conditional error bound
-$H_c/\sqrt{\gamma(D)}$ by $\gamma(D)$. This proves \eqref{eq:setdistance}.
-
-If both $L_c\le e/4$ and $H_c\le W$, the right side is at most
-$e/100+e/4+W/m<e$. Finally, if $q$ is the probability of
-\eqref{eq:witness}, Lemma~\ref{lem:entries} gives
-$H_c^2\le W^2/4+C^2q$. Thus $H_c>W$ implies the claimed bound on $q$.
-\end{proof}
-
-The soundness argument imposed no condition on the sections of $S$
-along rays. The same distance is obtained if the comparison sets are
-required to be bounded closed convex bodies with interior. Indeed a
-positive-mass convex set may be closed and intersected with growing
-balls at arbitrarily small additional cost. For a null set use balls
-of arbitrarily small Gaussian mass.
-
-\section{The non-adaptive tester}\label{sec:algorithm}
-
-We give the complete sampling and decision rules. The same centers
-serve the label and curvature checks at an anchor. We will bound all
-errors simultaneously, before any anchor is selected by its empirical
-loss.
-
-\subsection{Sample sizes and query locations}
-
-For a positive integer $k$ let $b(k)=1+\lfloor\log_2(200k)\rfloor$
-be the number of binary digits of $200k$. Thus
-$\exp(-b(k))\le2^{-b(k)}\le1/(200k)$. Put
-\[
- \reps(B,d,k)=\left\lceil 2(B/d)^2 b(k)\right\rceil .
-\]
-For independent copies of a variable in $[-B,B]$, Hoeffding's
-inequality~\cite{Hoeffding} bounds the probability that their mean
-differs from its expectation by more than $d$ by
-$2\exp(-N'd^2/(2B^2))$ for $N'$ draws. With $\reps(B,d,k)$ draws
-this is at most $1/(100k)$.
-
-Use the constants of Section~\ref{sec:ray} and set
-\[
-\begin{aligned}
- N_0&=\reps(1,e/8,1), & J&=\lceil50/e\rceil,\\
- N&=\reps(1,e/32,J)+\left\lceil 2(C/W)^2 b(J)\right\rceil,
-     & Q&=JN(1+n^2),\\
- d_0&=me/32, & d_2&=W/(8n^2),\\
- N_1&=\reps(M,d_0,Q), & N_2&=\reps(A,d_2,Q).
-\end{aligned}
-\]
-All Gaussian draws below have law $\gamma$ and are independent. The scale and kernel draws
-are fresh and independent for each scalar observation.
-\begin{enumerate}
- \item Draw $N_0$ Gaussian points for a mass estimate and include them
- in the query list.
- \item Draw $J$ Gaussian anchors $c$. Retain those in $D$. No label at
- an anchor is needed.
- \item For each retained anchor draw $N$ Gaussian centers $x$. Skip
- every center outside $D$, assigning it loss zero. For each $x\in D$
- include $x$ in the list for its label. Also include the ray locations
- from Lemma~\ref{lem:entries} for $N_1$ value draws and $N_2$ draws
- for each of the $n(n+1)/2$ upper triangular Hessian entries.
-\end{enumerate}
-All skips are determined by coordinates. Every scale is drawn
-unconditionally, with no search for an endpoint of a ray. Submit this
-entire list before receiving any answers.
-
-\subsection{Decision rule}
-
-Let $\widehat p$ be the fraction of positive labels in the mass sample.
-At each tested pair $(c,x)$ write $\widehat f_{c,x}$ for the value mean
-and $T_{c,x}$ for the matrix of entry means, reflected across the diagonal.
-For the centers $x_1,\ldots,x_N$ of $c$ define
-\[
- \widehat L_c=\frac1N\sum_{i:\,x_i\in D}
-     \ell_m(\ind_S(x_i),\widehat f_{c,x_i}).
-\]
-Accept if $\widehat p\le e/2$. Also accept if some retained anchor
-satisfies \emph{both} conditions
-\[
- \widehat L_c\le e/8,\qquad
- T_{c,x}+\frac{W}{4n}I_n\succeq0
-       \quad\text{at every tested center of that anchor}.
-\]
-Reject in all other cases.
-
-The matrix check uses arithmetic and comparisons. A negative diagonal
-entry precludes positive semidefiniteness. A zero diagonal entry
-requires its entire row to vanish by the two-by-two principal minors,
-in which case delete the row and column. For a positive pivot $a$,
-completing the square reduces the check on
-$\left(\begin{smallmatrix}a&u^\top\\u&B\end{smallmatrix}\right)$
-to the same check on $B-uu^\top/a$. Recursion terminates after at most
-$n$ deletions or pivots.
-
-\subsection{Simultaneous accuracy}
-
-\begin{lemma}\label{lem:accuracy}
-With probability at least $1-3/100$, all of the following hold.
-The mass estimate is within $e/8$ of $\gamma(S)$, each $\widehat L_c$
-is within $e/16$ of $L_c$, and at every tested pair the matrix check
-passes if $D^2F_c(x)\succeq0$ and fails if \eqref{eq:witness} holds.
-\end{lemma}
-\begin{proof}
-The mass estimate has failure probability at most $1/100$.
-Conditional on the anchors, the losses computed with \emph{true}
-$F_c$ values, including zeros outside $D$, are independent within
-each batch, bounded by one and of mean $L_c$. The first term of $N$
-and a union bound over at most $J$ anchors give error at most $e/32$
-for every such empirical mean except with probability at most $1/100$.
-
-Next condition on anchors and centers. There are at most
-$JN(1+n(n+1)/2)\le Q$ scalar means to estimate. Using the envelopes
-of Lemma~\ref{lem:entries} and the choices of $N_1,N_2$, with total
-exception probability at most $1/100$ all value errors are at most
-$d_0$ and all entry errors at most $d_2$. Removing the conditioning
-and combining the three events, the Lipschitz bound on the loss gives
-\[
- |\widehat L_c-L_c|\le e/32+d_0/m=e/16.
-\]
-The matrix error in operator norm is bounded by its Frobenius norm,
-at most $nd_2=W/(8n)$. Thus the shift by $W/(4n)$ suffices whenever
-the true Hessian is positive semidefinite. Under \eqref{eq:witness}
-some eigenvalue is at most $-W/(2\sqrt n)\le-W/(2n)$. On its unit
-eigenvector the shifted estimate has quadratic form at most
-\[
- -W/(2n)+W/(8n)+W/(4n)=-W/(8n)<0 .
-\]
-This proves the two matrix assertions.
-\end{proof}
-
-\subsection{Completeness, soundness and amplification}
-
-\begin{proof}[Proof of Theorem~\ref{thm:tester}]
-Suppose first that $S$ is convex. If $\gamma(S)<e/4$, mass accuracy
-gives $\widehat p<3e/8$ and the tester accepts. Otherwise the probability
-of missing all good anchors is at most
-\[
- (1-e/5)^J\le\exp(-Je/5)\le\exp(-10)<1/100
-\]
-by \eqref{eq:anchor}. On the event in Lemma~\ref{lem:accuracy}, every
-good anchor passes all its matrix checks by Lemma~\ref{lem:anchor},
-and by \eqref{eq:good} its empirical loss is at most
-$e/128+e/16<e/8$. The failure probability is at most $4/100$.
-
-Now let $d_\gamma(S,\Cvx)\ge\eps$. Comparison with the empty set gives
-$\gamma(S)\ge\eps\ge e$, excluding acceptance by mass on the accuracy
-event. On this event any anchor passing the empirical loss check has
-$L_c\le e/8+e/16<e/4$. Condition on the anchors alone. For each
-retained anchor with \emph{true} $L_c\le e/4$, the probability that
-all centers miss \eqref{eq:witness} is, by Proposition~\ref{prop:witness},
-at most
-\[
- \left(1-\frac{W^2}{2C^2}\right)^N
- \le\exp\left(-\frac{NW^2}{2C^2}\right)
- \le\exp(-b(J))\le\frac{1}{200J}.
-\]
-Take the union bound over these anchors before inspecting empirical
-losses. This avoids conditioning the curvature samples on their own
-label statistics. Except with probability at most $1/200$ every such
-anchor has a witness, which causes rejection of that anchor on the
-accuracy event. The total failure probability is at most
-$3/100+1/200=0.035$.
-
-For the cost, count a label, a value estimate and all the upper triangular
-entries at each possible pair. The deterministic upper bound is
-\begin{equation}\label{eq:cost}
- N_0+JN\left(1+N_1+\frac{n(n+1)}2N_2\right).
-\end{equation}
-For clarity, the parameter orders obtained by substitution are
-\[
-\begin{aligned}
- R,\ r^{-1}&=\Theta(n^2/e),&
- m^{-1}&=\Theta(n^3/e^2),&
- s^{-1}&=\Theta(n^6/e^3),\\
- M&=\Theta(n^4/e^2),&
- A&=\Theta(n^{16}/e^8),&
- W^{-1}&=\Theta(n^3/e^3),\\
- C/W&=\Theta(n^{20}/e^{11}),&
- M/d_0&=\Theta(n^7/e^5),&
- A/d_2&=\Theta(n^{21}/e^{11}).
-\end{aligned}
-\]
-Let $\ell=\log(2n/e)$. We have $N_0=O(e^{-2})$, $J=O(e^{-1})$ and
-$N=O(n^{40}e^{-22}\ell)$. Thus $Q$ is bounded by a polynomial in $n/e$,
-so $b(Q)=O(\ell)$. Consequently $N_1=O(n^{14}e^{-10}\ell)$ and
-$N_2=O(n^{42}e^{-22}\ell)$. In the dominant term of \eqref{eq:cost}
-the powers of $n$ add to $40+2+42=84$, and those of $1/e$ to
-$1+22+22=45$. Only $N$ and $N_2$ contribute logarithms to this term.
-Since $\eps/2\le e\le\eps$, this gives the stated bound uniformly
-over $0<\eps\le1$.
-\end{proof}
-
-For failure probability $\alpha\in(0,1)$ one may take any odd number
-of independent copies at least $6\log(1/\alpha)$ and use majority.
-Hoeffding's inequality gives error at most $\alpha$ since
-$12(1/2-0.04)^2>1$. All copies can be queried together.
-
-\section{Obstructions and limits of the method}\label{sec:limits}
-
-\paragraph{A convex radial integral can predict the wrong set.}
-In one dimension let $S=\{x:|x|\le1\ \text{or}\ |x|\ge2\}$ and $c=0$.
-For $|z|\le M$ the excluded scales form the interval
-$(|z|/2,|z|)$, so $g_0(z)=|z|/2$. The smoothing neighborhood of the
-box is contained in this range, hence $F_0$ is convex there. Yet every
-interval meeting both $[0,1]$ and $[2,3]$ contains $(1,2)$. Every other
-interval misses at least one of the two unit intervals. The error is
-at least the smallest Gaussian mass of the three intervals, a positive
-constant. Thus even exact Hessian information at this anchor cannot
-replace the comparison with labels in \eqref{eq:setdistance}.
-
-\paragraph{The trace can hide a negative direction.}
-The function $F(x,y)=x^2-y^2$ has Hessian trace zero everywhere, as
-does the zero function. Its negative eigenvalue has magnitude two.
-The matrix pairing in \eqref{eq:field} retains this distinction.
-Estimating the entries and testing a shifted matrix detects a single
-sufficiently negative eigenvalue without sampling its eigenvector.
-
-\paragraph{The coupling matters.}
-Two identical Gaussian laws have minimum squared transport cost zero.
-The coupling $(p,-p)$ with $p\sim\gamma$ costs $4n$. Reflection is
-excluded by the convex-gradient hypothesis of Lemma~\ref{lem:disp}.
-A bound only on the minimum cost would give no estimate for the
-particular difference $Y-X$ in \eqref{eq:score}, or for the increments
-of $X$ used to prove \eqref{eq:energy}. Almost-everywhere derivatives
-alone would also be insufficient. The function $\operatorname{sign}(p)$,
-the derivative of $|p|$ off zero, has pointwise derivative zero almost
-everywhere but distributional derivative $2\delta_0$.
-
-\paragraph{A disconnected reference domain.}
-In dimension one replace $D$ by $[-L-1,-L]\cup[L,L+1]$, $L>1$.
-Let $\lam$ be the Gaussian conditioned on this union and let $\eta$
-be $\lam$ conditioned on the positive component. The increasing
-quantile maps from $\gamma$ to these two laws are gradients of finite
-convex functions. On half the source their values differ by at least
-$2L$, giving mean square displacement at least $2L^2$, whereas
-$2\KL(\eta\mid\lam)=2\log2$. The first map has a jump at zero.
-This example violates both \eqref{eq:disp} and the weak regularity in
-Lemma~\ref{lem:deriv}. Our transport reference is the Gaussian
-conditioned on the box, even for a highly disconnected input.
-
-\paragraph{Tolerance and precision.}
-Start with the real line and remove $(T,\infty)$ for $T>1$.
-With $c=0$ and $z=1$ the change in $g_0(1)$ is $1/T$, although the
-Gaussian mass removed is at most $\exp(-T^2/2)$. Even this change
-between two convex sets shows that Gaussian error alone can be much
-smaller than the change in the radial statistic. The identification in
-Lemma~\ref{lem:anchor} uses exact convexity. Moreover a measurable oracle
-can be modified arbitrarily on the countable set of machine-representable
-points without changing its Gaussian distance to convexity. The
-absolute continuity argument following \eqref{eq:ray} concerns the
-actual continuous draws. It does not justify rounding them or replacing
-the ray queries by independent labeled Gaussian samples.
+\paragraph{Tolerance and sampling.}
+Removing the two tails beyond $a>1$ from the full line changes Gaussian
+mass by at most $2\exp(-a^2/2)$ but changes the excluded length at
+$c=0,z=1$ by $1/a$ for $M\ge1$. Both sets are convex. Small Gaussian
+changes alone therefore give little control of the ray statistic.
+The tests address exact convexity and use chosen points. They give
+neither a positive yes tolerance nor a passive sampling bound.
 
 \section{Scope of the finite checks}\label{sec:checks}
 
-The accompanying \texttt{verify.py} uses exact integer and rational
-arithmetic. It checks kernel normalization, boundary values, derivative
-envelopes and 306 diagonal and mixed moment identities. A separate
-one-dimensional scaling example takes $p\sim N(0,\sigma^2)$,
-$X=p/\sigma$, $Y=(1+td)X$ and $d=\delta(1/\sigma-\sigma)$.
-This checks the sign of the score and the $p$ correction in
-\eqref{eq:score} on 96 polynomial cases in an unbounded model.
+The companion \texttt{verify.py} uses integer and rational arithmetic.
+It tests the sign of \eqref{eq:score} and the linear correction in
+\eqref{eq:error} on Gaussian dilations in an unbounded model.
+Polynomial moment checks cover the simultaneous Hessian identity
+\eqref{eq:hessian}, the signed law in \eqref{eq:segmentid} and the
+heat derivative in \eqref{eq:heat} for monomials through degree twelve
+at a fixed center and variance. It also checks odd moments for the
+signed gradient law.
 
-For a compact example on $[-1,1]^2$, put $v=(1,-2)^\top$,
-$w(x)=(1-x^2)^2$ and $B(x,y)=vv^\top w(x)w(y)$. Form
-$h=\sum_{i,j}\partial_i^*\partial_j^*B_{ij}$, where
-$\partial_i^*f=x_i f-\partial_i f$ is the Gaussian adjoint.
-Both $w$ and $w'$ vanish at the endpoints. Two integrations by parts
-give the pairing in \eqref{eq:field}. The script checks it on
-169 monomials, retaining the boundary density in the Gaussian moment
-recurrence. This tests the off-diagonal terms for a prescribed field.
+The script enumerates all $128$ interior label tables at bisection
+depth three with a positive initial endpoint. It tests strict segment
+certificates, selected rational endpoint and ordered-pair mixtures,
+a Jacobi rotation, the diagonal example, shared-scale cancellation
+and strip discrepancies. The negative initial endpoint procedure
+and adaptive selection bounds are analyzed in the proof.
 
-The script also checks the threshold inequality on 4,802 grid cases,
-selected parameter inequalities by nonnegative coefficients after
-$n=1+x$ and $1/e=2+y$, the integer budgets on 54 parameter pairs, and
-the arithmetic of the error bounds and exponents. Existence of the
-field, the analytic limits and the success guarantees of the randomized
-tester are proved in the text. The script neither proves those claims
-nor runs the tester at its full query budget.
+Finally it checks selected parameter inequalities and the rounded
+budgets \eqref{eq:quartic}, \eqref{eq:quarticone}, both cases of
+\eqref{eq:twobudget} and \eqref{eq:onebudget} on $48$ parameter pairs,
+and recomputes the exponents symbolically. These finite tests do not
+establish the transport construction, the analytic identities in
+generality or the success guarantees on arbitrary inputs. The script
+does not run the full sampling budgets.
 
-\newpage
+
 \section*{Author contributions and use of AI}
 Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
 
-\begin{thebibliography}{10}
+\newpage
+\begin{thebibliography}{12}
 \raggedright
 \bibitem{AGS}
 L.~Ambrosio, N.~Gigli and G.~Savar\'e.
@@ -1152,6 +2041,19 @@ J.~Backhoff-Veraguas, W.~Schachermayer and B.~Tschiderer.
 \doi{10.1214/25-AAP2221}{The Bass functional of martingale transport}.
 \emph{Annals of Applied Probability} \textbf{35} (2025), no.~6,
 4282--4301. \arxiv{2309.11181}.
+
+\bibitem{BB}
+E.~Blais and A.~Bommireddi.
+\doi{10.4230/LIPIcs.APPROX/RANDOM.2020.18}{On testing and robust characterizations of convexity}.
+In \emph{Approximation, Randomization, and Combinatorial Optimization.
+Algorithms and Techniques} (APPROX/RANDOM 2020), LIPIcs \textbf{176},
+18:1--18:15.
+
+\bibitem{Brenier}
+Y.~Brenier.
+\doi{10.1002/cpa.3160440402}{Polar factorization and monotone rearrangement of vector-valued functions}.
+\emph{Communications on Pure and Applied Mathematics} \textbf{44} (1991),
+no.~4, 375--417.
 
 \bibitem{CDNSW}
 X.~Chen, A.~De, S.~Nadimpalli, R.~A. Servedio and E.~Waingarten.

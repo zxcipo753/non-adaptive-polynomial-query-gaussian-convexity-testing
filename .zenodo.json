@@ -1,9 +1,9 @@
 {
-  "title": "Non-Adaptive Polynomial-Query Testing of Exact Convexity Under the Standard Gaussian Measure",
+  "title": "Subquartic Membership Queries and One-Sided Certificates for Gaussian Convexity",
   "upload_type": "publication",
   "publication_type": "preprint",
   "publication_date": "2026-12-29",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "creators": [
     {
       "name": "Peng, Qian",
@@ -14,7 +14,7 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "We give a non-adaptive, two-sided tester for the standard Gaussian convexity testing problem. It accepts a convex set and rejects a measurable set at Gaussian symmetric-difference distance at least ε from every convex set, each with probability at least 0.96. The standard promise requires exact convexity in the yes case and gives no positive tolerance. The tester uses O(n⁸⁴ ε⁻⁴⁵ log²(2n/ε)) membership queries at arbitrary real points, with exact continuous sampling and real arithmetic. There is no finite-precision rounding guarantee. For fixed proximity the bound is polynomial in the dimension. Its exponents are of theoretical interest only, and the optimal query rate remains open. The tester averages the length of the excluded scales along perturbed rays. For a convex set and a suitable anchor this recovers a smoothed gauge. For arbitrary sets a label check controls the information lost in averaging. The key analytic estimate bounds the distance in L¹ to convex functions by the root mean square Frobenius norm of the negative part of the Hessian under a Gaussian conditioned on a compact convex domain.\n\nThe companion script verify.py checks selected identities, parameter inequalities and query counts using exact arithmetic.",
+  "description": "We study how many membership queries suffice to distinguish a convex set in ℝⁿ from a measurable set at Gaussian distance at least ε from every convex set. Write ℓ = log(2n/ε). We give two-sided tests using O(n^(15/4) ε^(-16) ℓ^7) non-adaptive queries or O(n^(7/2) ε^(-16) ℓ^8) adaptive queries. An adaptive one-sided test uses O(n^(7/2) ε^(-16) ℓ^13) queries. Every rejection by this test expresses a queried negative point as a convex combination of queried positive points. The tests estimate an entire smoothed Hessian from paired ray observations at several precisions. For the one-sided test, a heat equation identity turns excess local variance into a search for a pair of rays witnessing a violation. The queries use exact real points. If all queries on the empty input lie almost surely in a common Gaussian null set, testing is impossible even against compact far inputs for 0 < ε < 1/2.\n\nThe companion script verify.py checks selected identities, certificate examples and query budgets using exact arithmetic.",
   "related_identifiers": [
     {
       "identifier": "https://github.com/zxcipo753/non-adaptive-polynomial-query-gaussian-convexity-testing",
