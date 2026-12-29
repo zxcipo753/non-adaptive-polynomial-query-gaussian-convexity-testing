@@ -1,9 +1,9 @@
 {
-  "title": "Subquartic Membership Queries and One-Sided Certificates for Gaussian Convexity",
+  "title": "Query Bounds for Gaussian Convexity Testing and an Exponential One-Sided Adaptivity Gap",
   "upload_type": "publication",
   "publication_type": "preprint",
   "publication_date": "2026-12-29",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "creators": [
     {
       "name": "Peng, Qian",
@@ -14,7 +14,7 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "We study how many membership queries suffice to distinguish a convex set in ℝⁿ from a measurable set at Gaussian distance at least ε from every convex set. Write ℓ = log(2n/ε). We give two-sided tests using O(n^(15/4) ε^(-16) ℓ^7) non-adaptive queries or O(n^(7/2) ε^(-16) ℓ^8) adaptive queries. An adaptive one-sided test uses O(n^(7/2) ε^(-16) ℓ^13) queries. Every rejection by this test expresses a queried negative point as a convex combination of queried positive points. The tests estimate an entire smoothed Hessian from paired ray observations at several precisions. For the one-sided test, a heat equation identity turns excess local variance into a search for a pair of rays witnessing a violation. The queries use exact real points. If all queries on the empty input lie almost surely in a common Gaussian null set, testing is impossible even against compact far inputs for 0 < ε < 1/2.\n\nThe companion script verify.py checks selected identities, certificate examples and query budgets using exact arithmetic.",
+  "description": "A membership query reveals whether a chosen point belongs to a set in ℝⁿ. We test exact convexity against Gaussian symmetric-difference distance at least ε from every convex set. For each fixed 0 < ε < 1/2, a one-sided tester can find a convex hull certificate with O(n^(7/2) ε^(-16) ℓ^13) adaptive queries, where ℓ = log(2n/ε). One-sided testing requires exp(Ω_ε(n)) queries non-adaptively and Ω_ε(n) adaptively, even for worst-case expected cost on compact inputs. With two-sided error, the non-adaptive and adaptive upper bounds are O(n^(15/4) ε^(-16) ℓ^7) and O(n^(7/2) ε^(-16) ℓ^8). The corresponding lower bounds are Ω_ε(n²/log⁸ n) and Ω_ε(n/log⁴ n). The algorithms estimate smoothed Hessians from paired ray queries. For the lower bounds we hide negative curvature in random quadratic epigraphs. On a bounded family of centered quadratic epigraphs with known vertical axis, the two-sided exponents are attained up to logarithmic factors.",
   "related_identifiers": [
     {
       "identifier": "https://github.com/zxcipo753/non-adaptive-polynomial-query-gaussian-convexity-testing",

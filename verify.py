@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Deterministic exact checks for the Gaussian convexity manuscripts.
+"""Exact finite checks for Gaussian convexity testing, Python 3.8+.
 
-Uses no files or third-party packages.  A finite replay does not prove the
-transport theorem, the concentration inequalities, or correctness on all sets.
+Run with assertions enabled. The script is self-contained and uses only
+integers and fractions. The analytic and asymptotic proofs are in the paper.
 """
+from collections import Counter
 from fractions import Fraction as F
-from itertools import product
-from math import ceil, comb, isqrt, prod
+from itertools import permutations, product
+from math import ceil, comb, factorial, isqrt, prod
+
+if not __debug__:
+    raise SystemExit("Assertions must be enabled.")
 
 
+# General testing algorithms and their query budgets.
 def check(ok, message):
     if not ok:
         raise ArithmeticError(message)
@@ -46,7 +51,7 @@ def normal(k):
 
 
 def transport_check():
-    # Full Gaussian dilation control for (11)-(14), as in the audited verifier.
+    # Full Gaussian dilation control for (11)-(14).
     # Source = N(0,r^2), X=p/r, Y=(1+t*h)X.
     count = 0
     for r, delta, t in product((F(1, 3), F(3, 8), F(9, 10)),
@@ -496,7 +501,7 @@ def exponent_check():
         print("  ", ", ".join(map(str, triple)))
 
 
-def main():
+def general_tests():
     transport_check()
     score_check()
     segment_check()
@@ -512,6 +517,500 @@ def main():
     print("Exact ceiling budgets passed on", len(counts), "parameter pairs")
     print("At n=1 and epsilon=1/2, budget digit counts:", *(len(str(a)) for a in counts[1]))
     exponent_check()
+
+
+def truncated_normal_check():
+    """Verify the two conditional moments symbolically, after multiplying by p_a.
+
+    A coefficient list is in increasing powers. For a polynomial P, the
+    derivative of P(u) phi(u) has coefficient polynomial P' - uP.
+    Integrating this derivative over [-a,a] contributes
+    (P(a)-P(-a)) phi(a), since phi is even. The remaining constant
+    contributes that constant times p_a. No cutoff is discretized.
+    """
+    # target, untruncated mean, primitive multiplier P, boundary polynomial
+    for target, mean, P, boundary in (
+        ((0, 0, 1), 1, (0, -1), (0, -2)),
+        ((1, 0, -2, 0, 1), 2, (0, -1, 0, -1), (0, -2, 0, -2)),
+    ):
+        poly = [mean] + [0]*len(P)
+        for power, coeff in enumerate(P):
+            if power:
+                poly[power-1] += power*coeff
+            poly[power+1] -= coeff
+        assert tuple(poly) == target
+        jump = tuple((1-(-1)**j)*c for j, c in enumerate(P))
+        assert jump == boundary and all(c <= 0 for c in jump)
+        # Independent integration by parts on even monomials:
+        # I_j=(j-1) I_{j-2}-2 a^{j-1} phi(a), I_0=p_a.
+        mass, edge = 1, [0]*len(P)
+        total_mass, total_edge = target[0], [0]*len(P)
+        for j in range(2, len(target), 2):
+            mass *= j-1
+            edge = [(j-1)*c for c in edge]
+            edge[j-1] -= 2
+            total_mass += target[j]*mass
+            total_edge = [s+target[j]*c for s, c in zip(total_edge, edge)]
+        assert (total_mass, tuple(total_edge)) == (mean, boundary)
+    # A pointwise bound by 2 would fail even for u^2 < 3.
+    u = F(5, 3)
+    assert u*u < 3 and (u*u-1)**2 == F(256, 81) > 2
+    print("PASS  both truncated-normal IBP identities for symbolic a > 0")
+
+
+def extended_hull_check():
+    # In the first two coordinates, start with vertices c +/- 2r e_i.
+    # The new positive mean allows a point outside their vertical support.
+    p, root_n, root_L = 2**17, 2**32, 9
+    r = F(128, p)
+    m, rho = p**2*root_L**2, F(1, p*root_L)
+    assert p*root_n**2 == 2**(root_L**2)
+    for sx, sy in product((-1, 1), repeat=2):
+        c = (F(sx*27), F(0))
+        z = (c[0], F(root_n, 2))
+        w = (c[0], F(root_n, m))
+        assert (w[1]-c[1])/r == F(256, 81) > 2
+        mean = (rho*z[0], rho*z[1]+sy*9)
+        alpha = 2/(m*rho)
+        residual = tuple((a-alpha*b)/(1-alpha)-h for a,b,h in zip(w, mean, c))
+        assert 0 < alpha < 1 and sum(x*x for x in residual) <= r*r
+        weights = [abs(x)/(2*r) for x in residual]
+        spare = 1-sum(weights)
+        assert spare >= 0
+        vertices = [(c[0]+2*r*i, c[1]+2*r*j) for i,j in
+                    ((1,0),(-1,0),(0,1),(0,-1))]
+        mix = [spare/4]*4
+        for i, x in enumerate(residual):
+            mix[2*i+int(x < 0)] += weights[i]
+        assert sum(mix) == 1 and min(mix) >= 0
+        assert tuple((1-alpha)*sum(x*y for x,y in zip(mix,row))+alpha*b
+                     for row,b in zip(zip(*vertices),mean)) == w
+    print("PASS  four endpoint mixtures outside the initial hull")
+
+
+# Lower bounds and the algorithms for quadratic epigraphs.
+def exp_upper(x):
+    """Rational upper bound from 40 terms and a geometric remainder."""
+    x = F(x)
+    n = 40
+    assert 0 <= x < n
+    return (sum(x**j / factorial(j) for j in range(n))
+            + x**n / factorial(n) / (1 - x/(n+1)))
+
+
+def constants():
+    # Normal density lower bounds using pi < 22/7, then the exact event budget.
+    assert 2*F(22, 7)*exp_upper(F(1, 144)) < F(8, 3)**2
+    assert 2*F(22, 7)*exp_upper(16) < 2**28
+    assert F(1, 2)/8**2 >= F(1, 12)**2
+    assert F(2, 12)*F(3, 8) == F(1, 16)
+    assert F(7, 12*16*9) - F(2, 32)/(6-F(1, 64))**2 >= F(1, 512)
+    assert 1 + 2*exp_upper(6) < 2**10
+    assert F(1, 512*16*2**14*2**10) == F(1, 2**37)
+    # Uniform interpolation estimates.
+    assert exp_upper(2) < 8
+    assert F(8, 5)*exp_upper(F(2, 3)) < 4
+    assert F(2, 3)*exp_upper(2) < 6
+    assert 1+1+4+6+F(4, 3) <= 16
+    assert 1+F(4, 16)+F(6, 4)+F(4, 3) <= 16
+    assert 120*16 <= 2048
+    # chi-square tails: exp(1-r+1/16) r <= 1 for r = (3/4)^2, (5/4)^2.
+    for r in (F(9,16), F(25,16)):
+        w = 1-r+F(1,16)
+        if w >= 0:
+            assert r*exp_upper(w) < 1
+        else:
+            assert r < 1-w+w**2/2
+    assert 17 < 2**128 and 9 < 2**8
+    assert F(5,4)/(1-F(1,8)) <= 2 and F(3,4)-F(2,8) == F(1,2)
+    correction = F(128*8,4096)
+    assert correction == F(1,4)
+    assert 16+8+correction+F(128*4*8,64) < 128
+    assert 16-8-correction > 0
+    assert 16+8+correction-F(128,4) <= -4
+    assert 2*4096**2 == 2**25
+    assert F(1,2**37*32)**2 * F(1,2**25) > F(1,2**55)**2
+    assert F(5,4)**3 * F(3,4) == F(375,256) > 1
+    # Contraction threshold. Work with powers of k separately from constants.
+    atom_power = 2
+    product_power = 2*atom_power
+    cutoff_power = product_power
+    sketch_power = 2*cutoff_power
+    assert (cutoff_power, sketch_power) == (4,8)
+    b0 = F(1,64*128**2)
+    c = b0**2/64
+    assert 2*c <= (b0/4)**2
+    assert 2 * 128**2 * b0 == F(1,32)
+    assert 2*exp_upper(F(2,32**2)) < 3
+    for k in (1,2,5,16,41,93,128,1024):
+        d = 2**256
+        b = d*b0/(k**cutoff_power)
+        assert 2*(k**2)**2*128**2*b/d == F(1,32)
+        assert 2*c*d**2/k**sketch_power <= (b/4)**2
+        if k > 1:
+            assert 2*(k**2)**2*128**2*(d*b0/k**2)/d > F(1,32)
+    print("PASS  distance, matrix promise, moment and projection constants")
+
+
+def coefficients(k):
+    nodes = [F(-1), F(0), F(1,4), F(1,2)] + [F(i*i) for i in range(1,k+1)]
+    deriv = {x: prod(x-u for u in nodes if u != x) for x in nodes}
+    w = {x: deriv[0]/deriv[x] for x in nodes}
+    assert w[0] == 1 and w[-1] <= -F(1,120)
+    for i,x in enumerate(nodes):
+        assert w[x]*(-1)**(i+1) > 0
+    for i in range(1,k+1):
+        ratio = F(2*factorial(k)**2, factorial(k-i)*factorial(k+i))
+        t = i*i
+        assert abs(w[t]) == ratio / ((1+t)*(4*t-1)*(2*t-1))
+        assert abs(w[t]) <= F(2,3*i**6)
+    s = sum(y for y in w.values() if y > 0)
+    assert 1 <= s <= 16 and sum(abs(y)*x*x for x,y in w.items()) <= 16
+    u = {x:y/s for x,y in w.items() if y > 0}
+    v = {x:-y/s for x,y in w.items() if y < 0}
+    assert min(u) == 0 and min(v) == -1 and v[-1] >= F(1,2048)
+    assert sum(u.values()) == sum(v.values()) == 1
+    return {x:y/s for x,y in w.items()}
+
+
+def moments():
+    for k in list(range(1,17)) + [24,32,48,64,96,128]:
+        signed = coefficients(k)
+        terms = signed.copy()
+        for _ in range(k+3):
+            assert sum(terms.values()) == 0
+            terms = {x:x*y for x,y in terms.items()}
+        assert sum(terms.values()) != 0
+    # Direct double integration of the Taylor coefficients in the likelihood identity.
+    for k in (1,3,8):
+        s = coefficients(k)
+        for J in (F(-3,7), F(2,9)):
+            for j in range(k+4):
+                val = sum(u*v*(a*b*J)**j for a,u in s.items() for b,v in s.items())
+                assert (val == 0) == (j <= k+2)
+    print("PASS  22 exact interpolation pairs through k=128 and Taylor cancellation")
+
+
+def dot(x,y):
+    return sum(a*b for a,b in zip(x,y))
+
+
+def mv(A,x):
+    return tuple(dot(row,x) for row in A)
+
+
+def quad(A,x):
+    return dot(x,mv(A,x))
+
+
+def tr(A):
+    return sum(row[i] for i,row in enumerate(A))
+
+
+def fro(A,B):
+    return sum(dot(a,b) for a,b in zip(A,B))
+
+
+def sub(x,y):
+    return tuple(a-b for a,b in zip(x,y))
+
+
+def centered(x):
+    return tuple(tuple(a*b-int(i==j) for j,b in enumerate(x)) for i,a in enumerate(x))
+
+
+def gaussian_fourth_rule(d):
+    # Masses at 0, +/-1, +/-2 match the normal through degree five.
+    rule = ((0,F(1,2)),(1,F(1,6)),(-1,F(1,6)),(2,F(1,12)),(-2,F(1,12)))
+    for row in product(rule,repeat=d):
+        yield tuple(x for x,p in row), prod(p for x,p in row)
+
+
+def gaussian_identities():
+    A = ((1,-2,3),(-2,-1,2),(3,2,-4))
+    C = ((3,0,1),(0,2,-1),(1,-1,2))
+    # Orthogonal projection onto a two-dimensional non-coordinate span.
+    U = ((1,1,0),(1,-1,0),(0,0,0))
+    V = ((1,0,2),(0,1,1),(2,1,3))
+    assert fro(U,V) == 0
+    def project(T):
+        u,v = F(fro(T,U),fro(U,U)),F(fro(T,V),fro(V,V))
+        return tuple(tuple(u*a+v*b for a,b in zip(x,y)) for x,y in zip(U,V))
+    E = [[F(0)]*3 for i in range(3)]
+    var = energy = g4 = F(0)
+    x = (3,-4,2)
+    y = mv(A,x)
+    gmean = [F(0)]*3
+    samples = list(gaussian_fourth_rule(3))
+    for z,p in samples:
+        T = centered(z)
+        Fz = quad(A,z)-tr(A)
+        assert Fz == fro(A,T)
+        var += p*Fz**2
+        R = project(T)
+        energy += p*fro(R,R)
+        for h in ((1,-2,1),(-1,0,3),(2,4,-3)):
+            assert fro(R,project(centered(h))) == quad(R,h)-tr(R)
+        Cz = mv(C,z)
+        g4 += p*dot(z,y)**2*dot(Cz,Cz)
+        for i in range(3):
+            gmean[i] += p*dot(z,y)*z[i]
+            for j in range(3):
+                E[i][j] += p*Fz*T[i][j]/2
+    assert tuple(map(tuple,E)) == A and var == 2*fro(A,A)
+    assert energy == 4 and tuple(gmean) == y
+    assert g4 == fro(C,C)*dot(y,y) + 2*dot(mv(C,y),mv(C,y))
+    # Rational test of the midpoint formula for a negative block with B=I_4/2.
+    # Use G=sqrt(2) h so that B^(1/2)G=h. A has negative part I_4/2.
+    for h in product(range(-1,2),repeat=4):
+        X = (1,3,-2,-4)
+        Q = F(dot(h,h),2)
+        L = F(dot(X,h),2)
+        for sign in (-1,1):
+            w = tuple(a+sign*F(b,2) for a,b in zip(X,h))
+            assert -F(1,2)*(dot(w,w)-dot(X,X)) == -Q/4-sign*L
+    print("PASS  Gaussian fourth moments, projection identity and midpoint expansion")
+
+
+def paths_and_hulls():
+    A = ((1,2,-1,0),(2,-3,1,2),(-1,1,2,1),(0,2,1,-1))
+    # Only three coordinate axes on each path, chosen and signed adaptively.
+    # A finite signed-permutation orbit is invariant under all path maps here.
+    def transcript(B, simulated):
+        basis = []
+        start,sgn = 2,-1
+        out = []
+        for t in range(3):
+            basis.append((start,sgn))
+            coords = [(1 if (t+j)%2 else -1) for j in range(t)] + [2]
+            x = [0]*4
+            if simulated:
+                x[:len(coords)] = coords
+            else:
+                for (i,s),v in zip(basis,coords):
+                    x[i] = s*v
+            bit = int(quad(B,x)-tr(B) <= (t-1)*2)
+            out.append(bit)
+            free = [i for i in range(4) if i not in dict(basis)]
+            start,sgn = free[-1 if bit else 0], 1 if bit else -1
+        return tuple(out)
+    actual,simulated = Counter(),Counter()
+    for perm in permutations(range(4)):
+        for signs in product((-1,1),repeat=4):
+            B = [[A[i][j]*s*t for j,t in zip(perm,signs)] for i,s in zip(perm,signs)]
+            actual[transcript(B,False)] += 1
+            simulated[transcript(B,True)] += 1
+    assert actual == simulated and len(actual) >= 4
+    pts = ((1,0,1,2),(0,1,0,1),(-2,3,2,1),(1,-2,0,2))
+    for w in product(range(5),repeat=4):
+        if not sum(w):
+            continue
+        lam = [F(t,sum(w)) for t in w]
+        mean = tuple(dot(lam,r) for r in zip(*pts))
+        lhs = sum(p*quad(A,x) for p,x in zip(lam,pts))-quad(A,mean)
+        rhs = sum(lam[i]*lam[j]*quad(A,sub(pts[i],pts[j]))
+                  for i in range(4) for j in range(i))
+        assert lhs == rhs
+    print("PASS  adaptive transcript counts on 384 matrices and 624 convex combinations")
+
+
+def grid_read(value, ref, shift, delta):
+    """Only the inner comparison consumes a membership bit."""
+    calls = 0
+    def at(i):
+        nonlocal calls
+        calls += 1
+        return value <= shift+delta*i
+    j = (ref-shift+delta/2)//delta
+    step = 1
+    if at(j):
+        hi = j
+        while at(j-step):
+            hi = j-step
+            step *= 2
+        lo = j-step
+    else:
+        lo = j
+        while not at(j+step):
+            lo = j+step
+            step *= 2
+        hi = j+step
+    # The last doubling distance is 2^j. Check the index bound and
+    # then the combined count with the actual number of bisections.
+    jlast = step.bit_length()-1
+    assert step == 2**jlast and calls == jlast+2
+    assert jlast <= ceil_log2(abs(value-ref)/delta+2)
+    while hi-lo > 1:
+        m = (lo+hi)//2
+        if at(m):
+            hi = m
+        else:
+            lo = m
+    assert calls <= 2*jlast+2
+    assert shift+lo*delta < value <= shift+hi*delta
+    assert 2**calls <= 2**8*(1+abs(value-ref)/delta)**2
+    assert calls <= 8+3*abs(value-ref)/delta
+    return shift+lo*delta+delta/2
+
+
+def grid_and_steps():
+    count = 0
+    for delta in (F(1,3),F(1,2**23)):
+        for ref in (F(-3),F(0),F(7,13)):
+            for a in list(range(-15,16)) + [2**45,-2**65]:
+                v = F(a,7)
+                # Integrate over the shift exactly. The rounded value is affine
+                # between consecutive breakpoints, so midpoint integration is exact.
+                cuts = sorted({F(0),v % delta,delta})
+                avg = F(0)
+                for l,h in zip(cuts,cuts[1:]):
+                    est = grid_read(v,ref,(l+h)/2,delta)
+                    assert abs(est-v) <= delta/2
+                    avg += (h-l)*est
+                    count += 1
+                assert avg == delta*v
+                assert grid_read(v,ref,v % delta,delta) == v-delta/2
+    # Verify the descent inequalities as scalar quadratic forms on (b,e).
+    # D/eta = -2 b (b+e) + eta*a*(b+e)^2. Test both a endpoints.
+    eta = F(1,2**32)
+    for step in (F(0),eta,F(1,8)):
+        for a in (-2,2):
+            u,v,w = -2+step*a, -1+step*a, step*a
+            for r,s,t in ((-1-u,-v,3-w),(4-u,-v,4-w),(4+u,v,4+w)):
+                assert min(r,t) >= 0 and r*t >= s*s
+    # Matrix update and inverse drift, d=4.
+    lam = (-F(1,2),F(1,4),-F(3,4),F(1))
+    x = tuple(map(F,(3,-2,1,5)))
+    for h in product((-1,0,1),repeat=4):
+        g = tuple(F(t,2) for t in h)
+        b = sum(l*z*u for l,z,u in zip(lam,x,g))
+        a = sum(l*u*u for l,u in zip(lam,g))
+        f = lambda z: sum(l*(y*y-1) for l,y in zip(lam,z))
+        delta = F(1,13)
+        fp = grid_read(f(tuple(z+u for z,u in zip(x,g))),f(x),F(1,71),delta)
+        fm = grid_read(f(sub(x,g)),f(x),F(1,67),delta)
+        bhat = (fp-fm)/4
+        assert abs(bhat-b) <= delta
+        x1 = tuple(z-eta*bhat*u for z,u in zip(x,g))
+        assert f(x1)-f(x) == -2*eta*b*bhat+eta**2*a*bhat**2
+        for l,z,z1,u in zip(lam,x,x1,g):
+            c = max(F(0),-l)
+            R = 1+eta*c/4
+            assert c*z1/R-c*z == -eta*c*(bhat*u-l*z/4)/R
+    print("PASS  grid comparisons, %d exact shift integrals on pieces, drift and steps" % count)
+
+
+def budgets():
+    eta,H = F(1,2**32),2**14
+    assert F(65,4096) <= F(1,32)
+    assert 3+F(3,32) <= 8
+    assert exp_upper(1)*64**2 < 1+H
+    assert 16*eta*(24*H+F(1,32)) < F(1,256)
+    assert F(1,12)-F(1,64)-F(1,256) > F(1,24)
+    assert F(23,24)**50 < F(1,3)
+    assert (F(7,10)-F(1,4))**2 > F(1,8) and F(7,10)**2 < F(1,2)
+    # D=N+S0+d+1, delta <= 1. Center errors <= 2D, side errors
+    # before the last step <= 8D. The last two logarithmic searches
+    # cost <= 16+4*(5+2D/delta). Threshold and witness calls <= 4D.
+    assert 4*eta <= 1
+    assert 24+3*(2+8)+16+4*(5+2)+4 <= 200
+    for d in (1,8,257,10**9,2**80):
+        for e in (F(1),F(1,3),F(1,2**55),F(1,10**30)):
+            rho = e**2
+            delta = e/(64*128)
+            assert delta**2 == rho/(4096*H)
+            N = -((-64*H*d)//(eta*rho))
+            S0 = 8*d/eta
+            assert N*delta**2 <= d/(32*eta)
+            assert 3*d/eta+3*N*delta**2 <= S0
+            assert N*rho/8 >= H*S0
+            D = N+S0+d+1
+            errors = d+N*delta+4*eta*(S0+N*delta**2)+8*N+2*S0
+            bound = 24*(N+1)+3*errors/delta+16+4*(5+2*D/delta)+N+4
+            assert bound <= 200*D/delta
+            assert 2+24*D**2+delta <= 27*D**2
+            # Non-adaptive negative direction condition, at the boundary.
+            assert -16*d+4*d <= -e*(16*d/e+4*d)/2
+            assert -e*F(1,2)*16*d/e+d <= -2*d
+    print("PASS  stopping probabilities, amplification, overshoot and deterministic budgets")
+
+
+def all_distances():
+    # Monotone parameter bounds, 0 < t <= t0.  Use 1+x <= exp(x).
+    t0 = F(1,1024)
+    assert 2*(1+t0)*exp_upper(2*t0) <= 8
+    assert exp_upper(2*t0**2/(1-t0**2))/(1-t0**2) <= 2
+    assert exp_upper(2*t0/(1-t0))/(2*(1-t0)) <= 2
+    assert 1+t0+2+2*t0+16*t0**4 <= 4
+    assert 1+2+2+16*t0**2 <= 8
+    assert 1+2*t0+2+16*t0 <= 4 and 2+16 == 18
+    assert 32-8-16 > 0 and 16**2*t0 <= F(1,4)
+    assert 56*t0+6 < 8 and 2**2*8 <= 6**2
+    assert 56*12*F(1,32) + 2*64+16 <= 200 and 128 < 12**2
+    assert 2*200**2 + 128*t0 <= 81000
+    assert F(1,1024) + F(81000,2*1024**2) < F(1,4)
+    # A signed interpolation pair at a range of rational scales.
+    count = 0
+    for t in (t0, F(1,2048)**4, F(1,10240)**4, F(1,2**120)):
+        for k in (1,3,7,12,20):
+            nodes = [F(-1),F(0),t,F(1)] + [F(i*i)/t for i in range(1,k+1)]
+            dp = {x:prod(x-u for u in nodes if u != x) for x in nodes}
+            w = {x:dp[0]/dp[x] for x in nodes}
+            S = sum(y for y in w.values() if y > 0)
+            assert 1 <= S <= 4 and w[t] < 0 < w[1]
+            assert t/8 <= -w[-1] <= t and -w[-1]/S >= t/32
+            assert abs(w[t]) <= 2 and w[1] <= 2*t
+            assert all(abs(w[x]) <= 8*t/x**3 for x in nodes[4:])
+            assert max(nodes) == k**2/t
+            for exponent in range(k+3):
+                assert sum(y*x**exponent for x,y in w.items()) == 0
+            for sign in (-1,1):
+                law = {x:abs(y)/S for x,y in w.items() if y*sign > 0}
+                assert sum(law.values()) == 1
+                assert sum(y*abs(x) for x,y in law.items()) <= 8*t
+                assert sum(y*x*x for x,y in law.items()) <= 4*t
+                if sign < 0:
+                    assert sum(y*x*x for x,y in law.items() if x > 0) <= 18*t*t
+            b_over_d = t**6/(64*k**4)
+            assert 2*max(nodes)**2/t**4*b_over_d == F(1,32)
+            count += 1
+    # Initial interval vs terminal interval: nonpositive covariance for
+    # arbitrary weights on a finite ordered support (including zeros).
+    for weights in product(range(3),repeat=5):
+        total = sum(weights)
+        for i,j in product(range(6),repeat=2):
+            assert total*sum(weights[j:i]) <= sum(weights[:i])*sum(weights[j:])
+    # Projection-centered comparison and moment computation on a rational example.
+    P = ((F(9,25),F(12,25)),(F(12,25),F(16,25)))
+    B = ((F(1,9),F(-1,3)),(F(-1,3),F(2,7)))
+    R = tuple(tuple(a+b for a,b in zip(u,v)) for u,v in zip(B,P))
+    assert tr(P) == fro(P,P) == 1
+    second = F(0)
+    for x,prob in gaussian_fourth_rule(2):
+        px = mv(P,x)
+        assert mv(P,px) == px
+        h = quad(R,x)-tr(R)
+        assert h-(dot(px,px)-1) == quad(B,x)-tr(B)
+        second += prob*h*h
+    assert second == 2*fro(R,R)
+    print("PASS  %d scaled interpolation pairs, all-distance constants and cylinder checks" % count)
+
+
+def quadratic_tests():
+    constants()
+    moments()
+    gaussian_identities()
+    paths_and_hulls()
+    grid_and_steps()
+    budgets()
+    all_distances()
+
+
+def main():
+    general_tests()
+    extended_hull_check()
+    truncated_normal_check()
+    quadratic_tests()
     print("PASS (finite exact checks only)")
 
 
