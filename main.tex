@@ -1287,7 +1287,8 @@ tree. With $F(x)=\E g(x+sZ)$,
  \left|\E(F(X)-g(X))\right|\le W.
 \end{equation}
 Indeed $\|g(X)\|_2\le V$ by \eqref{eq:bracket}. For
-$\sigma=\sqrt{1+s^2}$ and $b'=(1/\sigma-1)c$, homogeneity gives
+$\sigma=\sqrt{1+s^2}$ and $b'=(1-1/\sigma)c$, we have
+$\sigma X=c+\sigma(X+b'-c)$, so homogeneity about $c$ gives
 $g(\sigma X)=\sigma g(X+b')$. The shifted likelihood ratio minus
 one has $L^2(\gamma)$ norm $(\exp(|b'|^2)-1)^{1/2}\le2|b'|$, since
 $|b'|\le s^2|c|\le1$. The left side of \eqref{eq:drift} is at most

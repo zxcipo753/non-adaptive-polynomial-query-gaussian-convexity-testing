@@ -1014,5 +1014,30 @@ def main():
     print("PASS (finite exact checks only)")
 
 
+
+
+def test_anchor_dilation_shift_sign():
+    from fractions import Fraction
+    passed = 0
+    wrong_sign_failures = 0
+    for p in (Fraction(1), Fraction(3)):
+        for q in (Fraction(1), Fraction(2)):
+            for c in (Fraction(-3, 2), Fraction(-1), Fraction(0), Fraction(1), Fraction(4, 3)):
+                for sig in (Fraction(5, 4), Fraction(13, 12), Fraction(101, 100)):
+                    b_good = (Fraction(1) - Fraction(1) / sig) * c
+                    b_bad = (Fraction(1) / sig - Fraction(1)) * c
+                    for j in range(-12, 13):
+                        x = Fraction(j, 6)
+                        assert c + sig * (x + b_good - c) == sig * x
+                        g = lambda z: max(p * (z - c), q * (c - z))
+                        assert g(sig * x) == sig * g(x + b_good)
+                        passed += 1
+                        if g(sig * x) != sig * g(x + b_bad):
+                            wrong_sign_failures += 1
+    assert passed == 1500 and wrong_sign_failures > 0, (passed, wrong_sign_failures)
+    print(f"PASS  anchor-dilation shift regression ({passed}/1500 exact rational cases; reversed sign fails {wrong_sign_failures})")
+
 if __name__ == "__main__":
     main()
+
+    test_anchor_dilation_shift_sign()
