@@ -1,6 +1,6 @@
 # Query Bounds for Gaussian Convexity Testing and an Exponential One-Sided Adaptivity Gap
 
-Qian Peng and Peiwei Wu · v1.2.0 · December 29, 2026
+Qian Peng and Peiwei Wu · v1.2.2 · December 29, 2026
 
 [Paper](main.pdf) · [LaTeX source](main.tex) · [Exact checks](verify.py) · [Repository](https://github.com/zxcipo753/non-adaptive-polynomial-query-gaussian-convexity-testing) · [Zenodo concept DOI](https://doi.org/10.5281/zenodo.25749997)
 
@@ -54,12 +54,29 @@ Sections 2–9 derive the general tests from a convex approximation inequality, 
 
 ## Reproduction
 
-Use Python 3.8 or later with assertions enabled. The script requires only the standard library. Check the distributed files before rebuilding, since the PDF creation timestamp can change.
+Use Python 3.8 or later with assertions enabled. The script requires only the standard library. Check the distributed files before rebuilding. The command below fixes the build timestamp and uses Tectonic’s deterministic mode.
 
 ~~~sh
 python3 -B verify.py
 shasum -a 256 -c SHA256SUMS.txt
-tectonic main.tex
+SOURCE_DATE_EPOCH=1798502400 TZ=UTC tectonic -Z deterministic-mode main.tex
 ~~~
 
 The manifest covers the TeX, PDF, verifier, README and citation file. Section 16 describes the finite checks. They include general query budgets, both truncated-normal identities in (55) by exact polynomial differentiation and the even-moment recursion, interpolation, a finite adaptive orbit, hull examples, grid searches and descent constants. The transport, asymptotic and probabilistic arguments are proved analytically. The script does not execute the full sampling budgets or formally certify the theorems.
+
+## Stage-1 Lean 4 companion
+
+The companion `Gaussian-lean4-stage1-v122.tar.gz` proves 3 of the 23 numbered results in full. Theorem 4 gives the null-set obstruction, Lemma 18 constructs the matched laws, and Lemma 22 simulates a deterministic tree from the principal block and trace. Theorems 1, 2, 3, 5, 7 and 11 and Lemmas 16 and 17 have partial proofs. The remaining 12 results are open in Lean.
+
+For (35), `driftShift` gives the corrected translation $(1-1/\sigma)c$. Lean covers the dilation of both endpoints and the shift bound. The Gaussian likelihood and expectation estimates, the full tester guarantees and the exponential separation remain unproved in Lean. The companion’s `SCOPE.md` records the hypotheses and gaps for each result.
+
+Place the archive alongside this paper’s files. To check the archived evidence using Python 3, XZ Utils and a SHA-256 utility, run the following commands from that directory.
+
+~~~sh
+mkdir Gaussian-stage1 && tar -xzf Gaussian-lean4-stage1-v122.tar.gz -C Gaussian-stage1
+cd Gaussian-stage1
+shasum -a 256 -c SHA256SUMS
+python3 -B -W error validate.py ..
+~~~
+
+Validation checks the reference hashes, export, archived logs and statement index and reruns the finite Python checks. It needs about 400 MB of temporary space. The two kernel replays are documented in the companion.

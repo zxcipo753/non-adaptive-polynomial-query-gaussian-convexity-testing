@@ -3096,8 +3096,17 @@ rotation, limit and stopped martingale arguments are analytic.
 The script neither executes the full query budgets nor proves the
 universal probability guarantees.
 
+\subsection*{Formalization}
+The Lean 4 archive \texttt{Gaussian-lean4-stage1-v122.tar.gz} contains full
+proofs of three of the 23 numbered results (Theorem~\ref{thm:null} and
+Lemmas~\ref{lem:atoms} and~\ref{lem:block}). Eight have partial proofs and
+twelve remain open in Lean. For \eqref{eq:drift}, Lean verifies the dilation
+identity with \texttt{driftShift} for both endpoints. The Gaussian likelihood
+and expectation bounds remain open in Lean. The \texttt{verify.py} checks
+are separate.
+
 \section*{Author contributions and use of AI}
-Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript and the Lean 4 formalization scope, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, Lean 4 formalization, verification scripting, and manuscript drafting.
 
 \newpage
 \begin{thebibliography}{18}
