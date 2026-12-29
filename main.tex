@@ -1,0 +1,1205 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+\hypersetup{
+  pdftitle={Non-Adaptive Polynomial-Query Testing of Exact Convexity Under the Standard Gaussian Measure},
+  pdfauthor={Qian Peng and Peiwei Wu},
+  pdfsubject={Property testing of measurable sets by membership queries}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\lam}{\lambda}
+\newcommand{\Frob}{\mathrm{F}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\Cvx}{\mathcal{C}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\Div}{\operatorname{div}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\reps}{\operatorname{reps}}
+\newcommand{\arxiv}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+\newcommand{\doi}[2]{\href{https://doi.org/#1}{#2}}
+\setlength{\emergencystretch}{1.5em}
+\setlength{\parindent}{1.4em}
+\widowpenalty=10000
+\clubpenalty=10000
+\raggedbottom
+
+\title{Non-Adaptive Polynomial-Query Testing of Exact Convexity Under the Standard Gaussian Measure}
+\author{Qian Peng\thanks{Corresponding author. Email: \texttt{qianpeng@student.unimelb.edu.au}.} \and Peiwei Wu}
+\date{December 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We give a non-adaptive, two-sided tester for the standard Gaussian convexity
+testing problem. It accepts a convex set and rejects a measurable set at
+Gaussian symmetric-difference distance at least $\eps$ from every convex
+set, each with probability at least $0.96$. The standard promise requires
+exact convexity in the yes case and gives no positive tolerance. The tester
+uses $O(n^{84}\eps^{-45}\log^2(2n/\eps))$ membership queries at arbitrary
+real points, with exact continuous sampling and real arithmetic. There is
+no finite-precision rounding guarantee. For fixed proximity the bound is
+polynomial in the dimension. Its exponents are of theoretical interest
+only, and the optimal query rate remains open.
+
+The tester averages the length of the excluded scales along perturbed
+rays. For a convex set and a suitable anchor this recovers a smoothed
+gauge. For arbitrary sets a label check controls the information lost in
+averaging. The key analytic estimate bounds the distance in $L^1$ to
+convex functions by the root mean square Frobenius norm of the negative
+part of the Hessian under a Gaussian conditioned on a compact convex
+domain.
+\end{abstract}
+
+\section{Introduction}
+
+Suppose an oracle tells us whether a point in $\R^n$ belongs to a set $S$.
+How much can we gain by choosing the points ourselves if all queries must
+be fixed before we see a single label? For convexity under Gaussian measure
+the distinction is substantial. At sufficiently small fixed proximity,
+independent labeled Gaussian samples require exponential dependence on
+$\sqrt n$ even with two-sided error. We show that a suitably correlated
+list of membership queries has polynomial length.
+
+Let $\gamma=N(0,I_n)$, with Lebesgue density $\phi$. Denote by $\Cvx$ the
+family of convex subsets of $\R^n$, including the empty set, and put
+\[
+ d_\gamma(S,\Cvx)=\inf_{K\in\Cvx}\gamma(S\mathbin{\triangle}K).
+\]
+Here $\triangle$ denotes symmetric difference. We use the completed Gaussian measure. Convex sets are measurable in this
+sense, since a convex set is either contained in a proper affine subspace
+or differs from its interior by a subset of a null boundary.
+
+\newpage
+\begin{theorem}\label{thm:tester}
+For $n\ge1$ and $0<\eps\le1$, there is a randomized non-adaptive,
+two-sided tester with membership access to any measurable $S\subseteq\R^n$.
+If $S$ is convex, the tester accepts with probability at least $0.96$.
+If $d_\gamma(S,\Cvx)\ge\eps$, it rejects with probability at least $0.965$.
+Its worst-case number of queries is
+\[
+ O\!\left(n^{84}\eps^{-45}\log^2(2n/\eps)\right).
+\]
+\end{theorem}
+
+This is the standard testing problem, with exact convexity in the yes
+case. There is no positive yes tolerance. The tester makes membership queries at arbitrary
+real points $x$, each returning the single bit $\ind_S(x)$. We assume
+exact continuous sampling, real arithmetic and comparisons. In particular
+a query can lie arbitrarily far from the origin. We give no finite-precision
+rounding guarantee. For fixed proximity the query count is polynomial in
+$n$, hence $2^{o(\sqrt n)}$. The exponents are purely theoretical.
+Even for $n=1$ and $\eps=1/2$, the explicit budget in \eqref{eq:cost}
+exceeds $7\cdot10^{133}$ calls. The optimal query rate remains open.
+
+\subsection{The role of the promise and the oracle}
+
+Chen, Freilich, Servedio and Sun~\cite[Theorems 3 and 4]{CFSS}
+(APPROX/RANDOM 2017) gave a two-sided sample upper bound of
+$n^{O(\sqrt n/\eps^2)}$ and a lower bound of $2^{\Omega(\sqrt n)}$ for
+sufficiently small constant $\eps$. A membership tester can simulate
+their sample oracle. Our algorithm additionally requests labels along
+rays determined by common random anchors and centers. The sample lower
+bound places no restriction on such a design.
+
+Chen, De, Nadimpalli, Servedio and Waingarten~\cite[Theorems 1--3]{CDNSW}
+(SODA 2025) proved three query lower bounds. Their Theorem 1 gives
+$n^{\Omega(1)}$ for one-sided testers at a constant proximity, even
+allowing adaptation. Their Theorem 2 gives $2^{\Omega(n^{1/4})}$ for
+non-adaptive two-sided \emph{tolerant} testing at some constants
+$0<\eps_1<\eps_2<1/2$. In that problem a tester must also accept sets
+within $\eps_1$ of convexity. Their Theorem 3 concerns the standard
+non-adaptive two-sided problem of Theorem~\ref{thm:tester}. For each
+constant $c>0$ it gives a lower bound of $n^{1/4-c}$ at a corresponding
+constant proximity $\eps_c>0$. Our upper bound uses exact convexity to
+identify a radial integral with a gauge. Section~\ref{sec:limits} explains
+why a small error in Gaussian measure can change this integral substantially.
+
+\subsection{From a membership bit to curvature}
+
+For a closed convex set $K$ and an interior point $c$, consider the scales
+$a>0$ for which $c+(x-c)/a$ belongs to $K$. They form an upper interval.
+The length of the excluded interval is the gauge of $K-c$ at $x-c$.
+For example, if $K=\{z:u\cdot z\ge b\}$ and $u\cdot c>b$, the length is
+\[
+ \frac{(u\cdot(c-x))_+}{u\cdot c-b}.
+\]
+It vanishes in directions in which the entire ray remains in $K$.
+A random scale estimates a truncated version of this length with one
+query. We smooth in $x$ so that, by changing the sampling density in
+at most two coordinates, we can estimate any Hessian entry with a single
+bit as well. We try many anchors in parallel. Their suitability need never
+be decided from the answers.
+
+Two issues arise on general inputs. First, several disjoint intervals of
+excluded scales may have the same total length as a single interval.
+We therefore compare the level-one prediction of the smoothed function
+with actual labels at the same anchor. Second, a local test of curvature
+must detect a \emph{global} obstruction to convex approximation. Our
+estimate \eqref{eq:distance} supplies this implication with constant one.
+It converts a small mean square of negative curvature into a small
+$L^1$ approximation error. The label comparison then converts this error
+into Gaussian distance between sets.
+
+Ferreira Pinto Jr., Marcussen, Mossel and Nadimpalli~\cite[Question 5]{FPMN}
+(RANDOM 2026) explicitly proposed a curvature criterion for testing
+Lipschitz real-valued functions. In their Gaussian $L^2$ approximation
+setting they ask about a polynomial dimensional factor times the
+\emph{expectation of the operator norm} of the negative Hessian.
+Our inequality \eqref{eq:distance} concerns $C^2$ functions on a conditioned
+domain, $L^1$ approximation by finite convex functions and the
+\emph{root mean square Frobenius norm} of the negative Hessian.
+Even in one dimension the root mean square can greatly exceed the mean
+for curvature concentrated on a small set. Thus \eqref{eq:distance}
+does not resolve their question. Here the function is constructed from
+the set, whose indicator need have no regularity.
+
+\subsection{The analytic step}
+
+To separate a function from the cone of convex functions we use a bounded
+signed density $h$ with nonnegative pairing against that cone. The main step is
+to represent the functional $F\mapsto\int hF\dd\lam$ by pairing $D^2F$
+with a positive semidefinite matrix field of controlled $L^2$ norm.
+A convex-order perturbation gives two target laws. We choose a common
+source for their optimal maps by minimizing a difference of maximal
+correlations with an entropy penalty. Its first variation relates the
+difference of the maps to the logarithmic derivative of the source
+density. After integration by parts a rescaled derivative of one map
+provides the matrix field.
+
+There are two useful variational precedents. Santambrogio~\cite{Sant}
+combines entropy and maximal correlation in the moment measure problem.
+The Bass functional of Backhoff-Veraguas, Schachermayer and
+Tschiderer~\cite[Definition 1.4]{BST} takes a difference of maximal
+covariances, convolving one source with a Gaussian. In \eqref{eq:min}
+both terms have exactly the same source. A relative entropy penalty
+regularizes that source, and the two targets approach one another.
+
+Section~\ref{sec:entropy} gives the transport estimates, including the
+translation argument of Kolesnikov~\cite{Kol} in the setting of a
+Gaussian with a convex support constraint. Section~\ref{sec:field}
+constructs the field and proves the approximation inequality.
+Sections~\ref{sec:ray} and~\ref{sec:algorithm} turn the inequality
+into a finite list of queries. The optimizing probability law, the
+matrix field and the convex approximant occur only in the proof.
+
+\section{Two estimates for transport from a common source}\label{sec:entropy}
+
+Throughout this section and the next, $D\subset\R^n$ is compact and convex
+with nonempty interior, and $\lam=\gamma(\,\cdot\mid D)$. This reference
+domain is fixed independently of the input set. Write $T_\#\nu$ for
+pushforward, $|\,\cdot\,|$ for the Euclidean norm and
+$A:B=\operatorname{tr}(A^\top B)$ for the Frobenius inner product, with
+norm $\|\cdot\|_{\Frob}$. For probability measures $\xi,\zeta$, set
+$\KL(\xi\mid\zeta)=\int\log(\dd\xi/\dd\zeta)\dd\xi$ if $\xi\ll\zeta$
+and $+\infty$ otherwise. Logarithms are natural unless indicated.
+
+Let the source $\nu$ have finite $\KL(\nu\mid\gamma)$ and write
+$\rho$ for its Lebesgue density. Tilting $\gamma$ by the exponential of
+a bounded function $f$ and using nonnegativity of relative entropy gives
+$\int f\dd\nu\le\KL(\nu\mid\gamma)+\log\int\exp(f)\dd\gamma$.
+Truncating $|p|^2/4$ and passing to the limit yields
+\[
+ \int |p|^2\dd\nu(p)\le4\KL(\nu\mid\gamma)+2n\log 2.
+\]
+Consequently $\log\rho$ is integrable under $\nu$. Indeed $\log\phi$
+is integrable by the moment bound, and the negative part of any log
+likelihood ratio has integral at most $1/\exp(1)$ under the numerator
+law, by the lower bound on $r\log r$.
+
+\subsection{Displacement of the two maps}
+
+The following form of convexity of entropy along generalized geodesics
+controls a specified coupling. For the general framework see
+Ambrosio, Gigli and Savar\'e~\cite[Chapter 9]{AGS}. We give the argument
+to make explicit the change of variables at nonsmooth maps and the
+role of the support constraint.
+
+\begin{lemma}\label{lem:disp}
+Let $X$ and $Y$ be gradients of finite convex potentials on $\R^n$, with
+$X_\#\nu=\lam$, $Y_\#\nu=\eta$ and $\KL(\eta\mid\lam)<\infty$. Then
+\begin{equation}\label{eq:disp}
+ \int |Y-X|^2\dd\nu\le 2\KL(\eta\mid\lam).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+We first justify a Jacobian formula on pieces of the source. We use
+Alexandrov's twice differentiability theorem and the Lipschitz area
+formula~\cite{EG,Villani}. At a point $p$ of second-order expansion
+of a convex potential $u$, with quadratic term
+$\tfrac12(q-p)^\top A(q-p)$, we have $A\succeq0$ and
+\[
+ \nabla u(q)=\nabla u(p)+A(q-p)+o(|q-p|)
+\]
+as $q\to p$ through differentiability points. Indeed, put $r=|q-p|$.
+Bound the $i$th partial derivative at $q$ between the two one-sided
+difference quotients with steps $\pm\beta r$ along coordinate $i$.
+Expand all three values at $p$. After subtraction of the proposed
+linearization and division by $r$, the absolute error is at most
+$\beta |A_{ii}|/2+o(1)/\beta$ for fixed $\beta>0$. Let $q\to p$
+and then $\beta\downarrow0$.
+
+Restrict both maps to a common Borel set of full $\nu$-measure where
+these expansions hold and the images lie in $D$. They are Lipschitz on
+countably many pieces covering this set. Indeed, take the points where
+both difference quotients in norm are bounded by an integer $j$ at
+all distances less than $1/j$, and subdivide into sets of diameter
+less than $1/j$. These conditions are measurable by testing against
+a countable dense subset, using relative continuity. At almost every
+density point of each piece the derivatives of Lipschitz extensions
+agree with the relative derivatives just obtained. We write $DT$ for
+these matrices in this proof.
+
+Each endpoint map is injective after a null deletion. For $X=\nabla u$,
+we have $p\in\partial u^*(X(p))$, where $u^*$ is the convex conjugate.
+Its domain supports the absolutely continuous image law, hence has full
+dimension and null boundary. In the interior $u^*$ is differentiable
+Lebesgue almost everywhere, so $p=\nabla u^*(X(p))$ almost surely.
+Apply the same reasoning to $Y$. On every Lipschitz piece the area
+formula sends the zero-determinant set to a Lebesgue null set. Absolute
+continuity of each image law makes its preimage $\nu$-null. Thus on a
+common full-measure set both derivative matrices are positive definite.
+
+Fix $0<\theta<1$ and let $Z=(1-\theta)X+\theta Y$. Its derivative is positive definite
+there, and $Z$ is injective there as well. If $Z(p)=Z(q)$, take the inner
+product of the difference with $p-q$. The two monotonicity terms are
+nonnegative, hence both vanish. For the potential of $X$ the two
+supporting-plane inequalities must then be equalities. Thus $X(p)$ is
+a subgradient at $q$ and equals $X(q)$ by differentiability. Injectivity
+of $X$ gives $p=q$.
+
+Disjointize the Lipschitz pieces. For $T=X,Y,Z$, apply the area formula
+on each piece with weight $\rho/\det DT$. Since the images of the pieces
+are disjoint for each $T$, the law $T_\#\nu$ is absolutely continuous
+with density $f_T$ satisfying
+\[
+ f_T(T(p))=\frac{\rho(p)}{\det DT(p)}
+ \qquad\text{for $\nu$-almost every $p$.}
+\]
+Convexity of $D$ keeps $Z$ in $D$. The relative entropy integrand pulled
+back to the source is therefore
+\[
+ \log\rho(p)-\log\det DT(p)+\tfrac12|T(p)|^2+c_D,\qquad
+ c_D=\tfrac n2\log(2\pi)+\log\gamma(D).
+\]
+Concavity of $\log\det$ and the squared-norm identity for $Z$ bound
+this integrand for $Z$ by the interpolation of the endpoint integrands
+minus $\theta(1-\theta)|X-Y|^2/2$. Both endpoints are integrable and the negative
+part for $Z$ is integrable by the likelihood bound. Hence
+\[
+ 0\le\KL(Z_\#\nu\mid\lam)
+ \le\theta\KL(\eta\mid\lam)-\frac{\theta(1-\theta)}2\int |X-Y|^2\dd\nu.
+\]
+Divide by $\theta$ and let $\theta\downarrow0$.
+\end{proof}
+
+\subsection{Translations and the weak derivative}
+
+Kolesnikov~\cite[Theorem 3.1]{Kol} bounded the integrated squared
+Hilbert--Schmidt norm of the derivative of an optimal map by Fisher
+information for uniformly convex target potentials. His Theorem 4.3
+and Proposition 4.4 use translations and weak difference quotients.
+We derive the estimate needed here directly from \eqref{eq:disp} for a
+conditioned Gaussian, allowing its density to drop to zero outside $D$.
+
+\begin{lemma}\label{lem:deriv}
+Suppose $\rho=\exp(\ell)\phi$ with $\ell$ globally Lipschitz. Set
+$b=\nabla\log\rho$, defined Lebesgue almost everywhere. For $X$ as in
+Lemma~\ref{lem:disp}, $X\in W^{1,2}_{\mathrm{loc}}(\R^n;\R^n)$,
+its weak derivative $DX$ is symmetric positive semidefinite almost
+everywhere, and
+\begin{equation}\label{eq:energy}
+ \int\|DX\|_{\Frob}^2\dd\nu\le\int |b|^2\dd\nu.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $b(p)=\nabla\ell(p)-p$, the right side is finite. Fix a unit
+vector $v$ and let $\nu_a$ be the law of $p+av$ for $p\sim\nu$.
+The translated map $p\mapsto X(p+av)$ is again a convex gradient.
+The measures $\nu_a$ and $\nu$ are equivalent. Under $X$ their
+likelihood ratio becomes its conditional expectation given $X$.
+Jensen's inequality for $r\log r$ and \eqref{eq:disp} give
+\[
+ \int|X(p+av)-X(p)|^2\dd\nu(p)
+ \le 2\KL(X_\#\nu_a\mid\lam)\le2\KL(\nu_a\mid\nu).
+\]
+We claim that
+\begin{equation}\label{eq:translation}
+ \lim_{a\to0}\frac{2\KL(\nu_a\mid\nu)}{a^2}
+     =\int(v\cdot b)^2\dd\nu .
+\end{equation}
+Indeed, let $w_a(p)=\log\rho(p-av)-\log\rho(p)$. Since
+$\int\exp(w_a)\dd\nu=1$, the entropy is the integral against $\nu$
+of $\Psi(w_a)$, where
+\[
+ \Psi(w)=\exp(w)w-\exp(w)+1=\int_0^w t\exp(t)\dd t.
+\]
+Thus $0\le\Psi(w)\le w^2\exp(|w|)/2$ and $\Psi(w)/w^2\to1/2$ at
+zero. Almost everywhere $w_a/a\to-v\cdot b$, and for $|a|\le1$,
+$|w_a|\le |a|(|p|+\operatorname{Lip}(\ell)+1)$. Gaussian decay
+dominates the resulting quadratic times an exponential linear in
+$|p|$, proving \eqref{eq:translation} by dominated convergence.
+
+The directional difference quotients are now bounded in $L^2(\nu)$
+as $a\to0$. Any weak subsequential limit is the distributional derivative.
+To see this, pair with $\psi/\rho$ for compactly supported smooth
+$\psi$, change variables in the translated term and pass to the limit.
+The density is locally bounded above and away from zero. Weak lower
+semicontinuity gives $\int|\partial_v X|^2\dd\nu\le\int(v\cdot b)^2\dd\nu$.
+Summing over an orthonormal basis proves \eqref{eq:energy}.
+The entire distributional Hessian of the convex potential is therefore
+represented by this field. Symmetry and positivity follow by local
+mollification of the potential.
+\end{proof}
+
+\begin{corollary}\label{cor:ibp}
+Under the hypotheses of Lemma~\ref{lem:deriv}, for $F$ of class $C^2$
+on a neighborhood of $D$,
+\begin{equation}\label{eq:ibp}
+ -\int b(p)\cdot\nabla F(X(p))\dd\nu(p)
+     =\int D^2F(X(p)):DX(p)\dd\nu(p).
+\end{equation}
+\end{corollary}
+\begin{proof}
+Multiply $F$ by a smooth cutoff equal to one near $D$ and supported
+inside its domain. The extended gradient has bounded derivative.
+The local Sobolev chain rule identifies the divergence of $\nabla F(X)$
+with $D^2F(X):DX$. Integrate against the locally Lipschitz $\rho$
+using a cutoff equal to one on the radius-$j$ ball, supported on the
+radius-$2j$ ball and with gradient bounded by a constant times $1/j$.
+The cutoff error tends to zero since $\nabla F$ is bounded on $D$.
+The other terms are integrable by \eqref{eq:energy} and $b\in L^2(\nu)$.
+All differentiation here takes place in the source variable.
+\end{proof}
+
+\section{Convex order and a positive matrix field}\label{sec:field}
+
+For a real symmetric matrix $A$, let $A_-$ have eigenvalues
+$\max(0,-a_i)$ in an eigenbasis of $A$ with eigenvalues $a_i$.
+Thus $A=A_+-A_-$ with $A_\pm\succeq0$. Matrix-valued $L^2$ norms
+use the Frobenius norm. In this section $G$ ranges over the finite
+convex functions on all of $\R^n$.
+
+\begin{theorem}[Matrix representation]\label{thm:field}
+Let $h$ be measurable on $D$, $|h|\le1$ almost everywhere, and assume
+\begin{equation}\label{eq:polar}
+ \int hG\dd\lam\ge0\qquad\text{for every such $G$.}
+\end{equation}
+There is a field $B\in L^2(\lam;\Sym_n)$ with $B\succeq0$ almost
+everywhere such that
+\begin{equation}\label{eq:field}
+ \|B\|_{L^2(\lam)}\le\|h\|_{L^2(\lam)},\qquad
+ \int hF\dd\lam=\int B:D^2F\dd\lam
+\end{equation}
+simultaneously for every $F$ of class $C^2$ on a neighborhood of $D$.
+\end{theorem}
+
+\begin{corollary}[Convex approximation]\label{cor:distance}
+For each such $F$,
+\begin{equation}\label{eq:distance}
+ \inf_{G\ \mathrm{convex}}\int |F-G|\dd\lam
+ \le\left(\int\|(D^2F)_-\|_{\Frob}^2\dd\lam\right)^{1/2}.
+\end{equation}
+\end{corollary}
+
+\begin{proof}[Proof of Corollary~\ref{cor:distance} from Theorem~\ref{thm:field}]
+The left side is the supremum of $-\int hF\dd\lam$ over the $h$ in
+Theorem~\ref{thm:field}. Indeed, closing the cone of restrictions in
+$L^1(\lam)$ preserves the distance. If it is positive, separate this cone
+from an open ball about $F$ of any smaller positive radius $r$ by
+Hahn--Banach. Orient the functional so that its infimum on the cone is
+at least its supremum on the ball. Since the cone contains zero and is
+closed under positive scaling, that infimum is zero. Normalize the
+functional to norm one. Its density $h\in L^\infty(\lam)$ satisfies
+\eqref{eq:polar} and $-\int hF\dd\lam\ge r$. Conversely, for any
+admissible $h$ the pairing with $G-F$ bounds $-\int hF\dd\lam$ by
+$\int|G-F|\dd\lam$. Taking $h=0$ covers zero distance.
+
+The pairing of two positive semidefinite matrices is nonnegative.
+By \eqref{eq:field} and Cauchy--Schwarz,
+\[
+ -\int hF\dd\lam
+ \le \int B:(D^2F)_-\dd\lam
+ \le \|h\|_{L^2(\lam)}\|(D^2F)_-\|_{L^2(\lam)}.
+\]
+Now $\|h\|_{L^2(\lam)}\le1$. No nearest convex function is required.
+\end{proof}
+
+\subsection{Choosing the source}
+
+We prove Theorem~\ref{thm:field} in the remainder of this section.
+The function $h$ annihilates affine functions by \eqref{eq:polar}
+because both signs are convex. In particular $\int h\dd\lam=0$.
+Write $H=\|h\|_{L^2(\lam)}$, choose $R$ with $|x|\le R$ on $D$, and
+fix $0<t<1$. Then $\mu=(1+th)\lam$ is a probability measure, and
+$\lam$ precedes $\mu$ in convex order, meaning that the integral of
+each convex $G$ increases weakly.
+
+For a source probability $\nu$ of finite second moment and a probability
+$\kappa$ on $D$ define
+\[
+ J_\kappa(\nu)=\max_{\pi\in\Pi(\nu,\kappa)}
+       \int p\cdot x\dd\pi(p,x),
+\]
+where $\Pi$ denotes the set of couplings. Tightness and uniform
+integrability of $R|p|$ for fixed first marginal give attainment.
+Write $W_1$ for the infimum of expected Euclidean distance over
+couplings. Gluing a coupling of two sources to an optimizing coupling
+with $\kappa$ changes the objective by at most $R$ times the mean source
+displacement. Exchanging the sources proves $R$-Lipschitz continuity
+of $J_\kappa$ in $W_1$.
+
+For every source we have
+\begin{equation}\label{eq:order}
+ J_\mu(\nu)-J_\lam(\nu)\ge0.
+\end{equation}
+To see the direction of this inequality, first let
+$\nu=\sum_{i=1}^k a_i\delta_{p_i}$. Transportation duality gives
+\[
+ J_\kappa(\nu)
+ =\inf_{d\in\R^k}\left\{\sum_{i=1}^k a_i d_i+
+       \int\max_{1\le i\le k}(p_i\cdot x-d_i)\dd\kappa(x)\right\}.
+\]
+For a finite target this is linear programming duality, eliminating
+the target variables by taking the indicated maximum. Approximate
+a general target on $D$ by finite probabilities in $W_1$. The maximum
+over couplings and the displayed infimum are both Lipschitz with
+constant $\max_i|p_i|$, by gluing and by the uniform Lipschitz bound
+on the integrands, respectively. For every $d$ the integrand is convex,
+so the expression in braces for $\mu$ dominates that for $\lam$.
+Take infima and approximate an arbitrary source by finite ones in
+$W_1$ to obtain \eqref{eq:order}.
+
+For $\delta>0$ choose $\nu$ to minimize
+\begin{equation}\label{eq:min}
+ J_\mu(\nu)-J_\lam(\nu)+t\delta\,\KL(\nu\mid\gamma)
+\end{equation}
+over sources of finite second moment. The common source makes it possible
+to differentiate both transport terms by moving the same points.
+The penalty makes this variation informative about the source density.
+
+\begin{lemma}\label{lem:min}
+A minimizer exists. Every minimizer satisfies, with
+$P^2=\int|p|^2\dd\nu(p)$,
+\begin{equation}\label{eq:moment}
+ \KL(\nu\mid\gamma)\le\frac{2R\sqrt n}{t\delta},\qquad
+ \delta P\le\left(\frac{8R\sqrt n\,\delta}{t}+2n\delta^2\log2\right)^{1/2}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Comparison with $\gamma$ and \eqref{eq:order} bound the entropies of
+a minimizing sequence. The moment bound in Section~\ref{sec:entropy}
+gives bounded second moments, hence tightness and uniform integrability
+of first moments. A weakly convergent subsequence converges in $W_1$
+and its limit has finite second moment. Relative entropy is weakly lower
+semicontinuous, by its variational formula as a supremum of
+$\int f\dd\nu-\log\int\exp(f)\dd\gamma$ over bounded continuous $f$.
+Continuity of both $J$ terms gives a minimizer. Since
+$|J_\kappa(\gamma)|\le R\sqrt n$, comparison once more with $\gamma$
+and the moment bound give \eqref{eq:moment}.
+\end{proof}
+
+Finite entropy implies absolute continuity. By Brenier's quadratic
+transport theorem~\cite[Chapter 2]{Villani}, the optimal couplings to
+$\lam$ and $\mu$ are unique and induced by convex gradients $X$ and $Y$.
+Indeed maximizing the inner product minimizes the squared displacement
+for fixed marginals. The potentials may be taken finite and $R$-Lipschitz
+on $\R^n$. For each, take the supremum of its supporting planes at a
+full-measure set of transported differentiability points with slopes
+in $D$. At one such point all planes are bounded above by the potential
+there. Their slopes are bounded, so the supremum is finite everywhere.
+At the retained points it agrees with the original potential and retains
+the supporting slope, which is the new gradient almost everywhere.
+
+\subsection{Stationarity and positivity}
+
+\begin{lemma}\label{lem:stationary}
+The density $\rho$ of a minimizer satisfies, in distributions,
+\begin{equation}\label{eq:rho}
+ \nabla\rho=\left(\frac{X-Y}{t\delta}-p\right)\rho .
+\end{equation}
+It has a version $\rho=\exp(\ell)\phi$ with $\ell$ globally Lipschitz.
+In particular, almost everywhere,
+\begin{equation}\label{eq:score}
+ b=\nabla\log\rho=\frac{X-Y}{t\delta}-p .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Fix a smooth compactly supported vector field $w$. For sufficiently
+small $|u|$, $T_u(p)=p+uw(p)$ is a diffeomorphism. Pulling couplings
+back by $T_u^{-1}$ writes $J_\kappa((T_u)_\#\nu)$ as the maximum over
+$\Pi(\nu,\kappa)$ of the affine functions
+\[
+ \int p\cdot x\dd\pi+u\int w(p)\cdot x\dd\pi .
+\]
+The slopes are bounded and continuous in the weak topology on couplings.
+As $u\to0$, every limit of maximizing couplings maximizes at zero by
+uniform integrability of $R|p|$. Uniqueness at zero thus gives convergence
+of the maximizing slopes. Bounding the difference quotient by the slopes
+of the optimizers at zero and at $u$ proves that the derivative is
+$\int w\cdot X\dd\nu$ for $\kappa=\lam$, and $\int w\cdot Y\dd\nu$ for
+$\kappa=\mu$.
+
+Change of variables gives the entropy increment
+\[
+ \int\left(\tfrac12|p+uw(p)|^2-\tfrac12|p|^2
+              -\log\det(I+uDw(p))\right)\dd\nu(p).
+\]
+This calculation is valid even where the initial density vanishes.
+Differentiating at zero, stationarity becomes
+\[
+ \int\big[(Y-X)\cdot w+t\delta(p\cdot w-\Div w)\big]\dd\nu=0,
+\]
+which is \eqref{eq:rho}.
+
+To justify taking a logarithm, first divide by the smooth positive
+$\phi$ and set $f=\rho/\phi$. Then $\nabla f=a f$ in distributions
+with $a=(X-Y)/(t\delta)$, extended by zero where needed, and
+$|a|\le K_0=2R/(t\delta)$. Convolve $f$ with nonnegative smooth compactly
+supported approximate identities. Local integrability suffices, and the
+resulting functions satisfy $|\nabla f_j|\le K_0 f_j$. Integration along
+segments gives
+\[
+ f_j(x)\le\exp(K_0|x-y|)f_j(y)
+\]
+and the reverse comparison with $x,y$ exchanged. Pass to Lebesgue points,
+using one point with a finite positive value as a reference. The values
+of $f$ there are positive and their logarithms are $K_0$-Lipschitz.
+Extending from this dense set gives $\ell$. The local chain rule now
+yields \eqref{eq:score}.
+\end{proof}
+
+\subsection{A quantitative representation and its limit}
+
+The first variation gives a difference of maps, while the desired
+identity involves a second derivative. A Taylor expansion followed
+by \eqref{eq:ibp} supplies the second derivative. We record the error
+before taking either parameter to zero.
+
+\begin{proposition}\label{prop:finite}
+With $L^2$ norms over $\nu$, we have
+\begin{equation}\label{eq:uniform}
+ \frac{\|Y-X\|_2}{t}\le\frac{H}{\sqrt{1-t}},\qquad
+ \delta\|DX\|_2\le\delta\|b\|_2\le\frac{H}{\sqrt{1-t}}+\delta P.
+\end{equation}
+Define $B_{t,\delta}(x)=\E_\nu[\delta DX(p)\mid X(p)=x]$.
+This field is positive semidefinite and its $L^2(\lam)$ norm is at most
+$H/\sqrt{1-t}+\delta P$. For $F$ as in Theorem~\ref{thm:field}, let
+$L_F=\sup_D|\nabla F|$ and $M_F=\sup_D\|D^2F\|_{\op}$. Then
+\begin{equation}\label{eq:error}
+ \left|\int hF\dd\lam-\int B_{t,\delta}:D^2F\dd\lam\right|
+ \le L_F\delta P+\frac{M_F t H^2}{2(1-t)} .
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+The second derivative of $(1+z)\log(1+z)$ on $[-t,t]$ is bounded
+by $(1-t)^{-1}$. The linear term vanishes on integrating $z=th$,
+so $2\KL(\mu\mid\lam)\le t^2 H^2/(1-t)$. Apply \eqref{eq:disp}
+to $X,Y$, then \eqref{eq:energy} to $X$ using \eqref{eq:score}.
+This gives \eqref{eq:uniform}. All translation limits in
+Lemma~\ref{lem:deriv} are taken at fixed $t,\delta$.
+Conditional expectation preserves positive semidefiniteness and
+contracts the $L^2$ norm.
+
+The segment from $X$ to $Y$ lies in $D$. By Taylor's formula,
+\begin{align*}
+ \int hF\dd\lam
+  &=\int\frac{F(Y)-F(X)}{t}\dd\nu\\
+  &=-\delta\int (b(p)+p)\cdot\nabla F(X(p))\dd\nu(p)+E_F,\\
+ |E_F|&\le\frac{M_F}{2t}\int|Y-X|^2\dd\nu
+          \le\frac{M_F t H^2}{2(1-t)} .
+\end{align*}
+By \eqref{eq:ibp} the term with $b$ equals
+$\int B_{t,\delta}:D^2F\dd\lam$. The remaining linear term is bounded
+in absolute value by $L_F\delta P$. This proves \eqref{eq:error}.
+\end{proof}
+
+\begin{proof}[Conclusion of the proof of Theorem~\ref{thm:field}]
+Let $t\downarrow0$ along a sequence and take $\delta=t^2$. By
+\eqref{eq:moment}, $\delta P\to0$. Although the source changes, the
+fields $B_{t,\delta}$ all belong to the same Hilbert space
+$L^2(\lam;\Sym_n)$. By \eqref{eq:uniform} a subsequence converges weakly
+to a field $B$. The positive semidefinite cone of fields is norm closed
+by almost-everywhere subsequence convergence, and convex, hence weakly
+closed. Weak lower semicontinuity gives $\|B\|_{L^2(\lam)}\le H$.
+For every admissible $F$, $D^2F$ is a fixed element of this Hilbert
+space. Pairing with it in \eqref{eq:error} proves \eqref{eq:field} along
+the same subsequence for all $F$.
+\end{proof}
+
+\section{A smooth function from membership queries}\label{sec:ray}
+
+We now use \eqref{eq:distance} on a box that contains most of the
+Gaussian mass. Write $e=\min(\eps,1/2)$ and set
+\[
+ \begin{aligned}
+ b_0&=100n/e, & D&=[-b_0,b_0]^n, & R&=nb_0, & r&=\frac{e}{100n^2},\\
+ m&=\frac{e}{2048n(2+R)}, & s&=\frac{mr}{2n}, &
+ M&=\frac{4(R+1)}{r}, & W&=\frac{me}{4}.
+ \end{aligned}
+\]
+Here $r$ is the clearance sought at an anchor, $m$ is a margin at
+level one, $s$ is the smoothing scale, $M$ truncates the ray integral
+and $W$ is the curvature threshold. Every point in $D$ has norm at most
+$R$. By the Gaussian second moment,
+\begin{equation}\label{eq:tail}
+ \gamma(D^c)\le\Pr_{x\sim\gamma}(|x|>b_0)\le n/b_0^2\le e/100.
+\end{equation}
+We continue to write $\lam=\gamma(\,\cdot\mid D)$. Integrals over $D$
+with respect to $\gamma$ retain their original mass.
+
+\subsection{Value and Hessian estimates}
+
+Let $U$ have independent coordinates with common density
+\[
+ k(u)=\tfrac{35}{32}(1-u^2)^3\ind_{\{|u|\le1\}}.
+\]
+It integrates to one, and the polynomial and its first two derivatives
+vanish at both endpoints. In particular $k\in C^2(\R)$. It is the density
+of twice the median of seven independent uniforms on $[0,1]$ minus one,
+as follows from the order statistic density
+$7!v^3(1-v)^3/(3!)^2$ on $[0,1]$.
+
+For an anchor $c\in D$ define
+\begin{equation}\label{eq:ray}
+ g_c(z)=\int_0^M\left[1-\ind_S\left(c+\frac{z-c}{a}\right)\right]\dd a,
+ \qquad F_c(x)=\E\,g_c(x+sU).
+\end{equation}
+The endpoint $a=0$ is immaterial. For a completed-measurable set use
+a Borel representative to define this bounded, jointly measurable
+integral. A null modification can change an individual ray. However,
+for fixed $a>0,c,x$, the map $U\mapsto c+(x+sU-c)/a$ is nonsingular
+affine. All the laws of $U$ used below have densities. Hence $F_c(x)$
+is independent of the representative for every $c,x$. The Gaussian
+labels and the finitely many ray queries likewise avoid any fixed null
+modification almost surely.
+
+\begin{lemma}\label{lem:entries}
+For every input $S$ and every anchor $c\in D$, $F_c$ is $C^2$ on
+$\R^n$. A single membership call gives an unbiased estimate of its value
+in $[0,M]$, or of any specified Hessian entry in $[-A,A]$, where
+\[
+ A=256M/s^2,\qquad C=nA.
+\]
+In particular $\|D^2F_c(x)\|_{\Frob}\le C$ everywhere.
+\end{lemma}
+
+\begin{proof}
+The convolution formula is
+\[
+ F_c(x)=\int_{\R^n}g_c(z)s^{-n}\prod_{i=1}^n
+                 k\left(\frac{z_i-x_i}{s}\right)\dd z.
+\]
+Because $g_c$ is bounded and the kernel has two continuous compactly
+supported derivatives, we may differentiate the translated kernel
+twice. The signs from translation cancel and a factor $s^{-2}$ remains.
+Substituting $z=x+su$ cancels the factor $s^{-n}$.
+
+Draw $a$ uniformly from $(0,M)$, independently of $U$, and use the bit
+at the indicated point to form
+\[
+ Z=M\left[1-\ind_S\left(c+\frac{x+sU-c}{a}\right)\right].
+\]
+For each row below, replace the listed coordinates of $U$ by independent
+uniforms on $[-1,1]$ before forming $Z$. All remaining coordinates retain
+density $k$, independently.
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Target & Uniform coordinates & Scalar draw & Absolute bound\\
+\midrule
+$F_c(x)$ & none & $Z$ & $M$\\
+$\partial_{ii}F_c(x)$ & $i$ & $2Zk''(U_i)/s^2$ & $66M/s^2$\\
+$\partial_{ij}F_c(x)$, $i\ne j$ & $i,j$ &
+ $4Zk'(U_i)k'(U_j)/s^2$ & $196M/s^2$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Integration in $a$ gives $g_c(x+sU)$ conditionally on $U$. The factors
+two and four cancel the replacement densities, leaving precisely the
+differentiated kernel in each row. The product rule on $[-1,1]$ gives
+$|k'|\le6(35/32)\le7$ and $|k''|\le30(35/32)\le33$. This proves all
+three bounds. Summing the squares of the $n^2$ entry bounds gives the
+Frobenius estimate.
+\end{proof}
+
+\subsection{An interior anchor for a convex set}
+
+Suppose $S$ is convex and $\gamma(S)\ge e/4$. Its closure $K$ differs
+from $S$ by a null set. Call $c$ \emph{good} if $c\in D$ and
+$\overline B(c,r)\subseteq K$. Goodness will be used only in the
+completeness proof.
+
+\begin{lemma}\label{lem:anchor}
+For an independent $c\sim\gamma$,
+\begin{equation}\label{eq:anchor}
+ \Pr(c\text{ is good})\ge e/4-e/100-2n^2r\ge e/5.
+\end{equation}
+For a good $c$ let
+$p_c(z)=\inf\{a>0:c+(z-c)/a\in K\}$. Then $F_c$ is convex on $D$ and
+\begin{equation}\label{eq:smoothing}
+ |F_c(x)-p_c(x)|\le ns/r=m/2\qquad(x\in D).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For the $i$th coordinate vector $v_i$, consider the points $c\in K$
+with $c+nr v_i\notin K$. On any parallel line their section lies in a
+terminal interval of length at most $nr$, by convexity. Conditioning on
+the other coordinates leaves a one-dimensional Gaussian density bounded
+by one. The same bound holds for the negative shift. A union bound over
+the $2n$ shifts costs at most $2n^2r$. If they all lie in $K$, their
+convex hull contains the ball of radius $r$ about $c$, since
+$\|z\|_1\le\sqrt n|z|$. Subtracting the tail in \eqref{eq:tail}
+proves \eqref{eq:anchor}.
+
+The function $w\mapsto p_c(c+w)$ is the gauge of $K-c$. It is finite,
+nonnegative, positively homogeneous and bounded by $|w|/r$. To see
+subadditivity, if $w_i\in a_i(K-c)$ with $a_i>0$, convexity gives
+$w_1+w_2\in(a_1+a_2)(K-c)$. Take infima. This also gives the
+$1/r$-Lipschitz bound by applying subadditivity in both directions.
+Thus $p_c$ is convex, including when $K$ is unbounded. Admissible
+scales form an upper interval, possibly all of $(0,\infty)$. Closedness
+gives $\{p_c\le u\}=c+u(K-c)$ for every $u>0$, in particular
+$K=\{p_c\le1\}$.
+
+For all $x\in D$ and $|U_i|\le1$,
+\[
+ p_c(x+sU)\le(2R+ns)/r<M,
+\]
+since $ns=mr/2<1$. For the representative $K$ the length of the
+excluded interval in \eqref{eq:ray} therefore equals the gauge on this
+whole neighborhood. The smoothed function for $S$ agrees with that for
+$K$, so $F_c(x)=\E p_c(x+sU)$ on $D$. This average is convex and its
+distance from $p_c(x)$ is at most $ns/r$. The Hessian is positive
+semidefinite in the interior and hence on $D$ by continuity.
+\end{proof}
+
+\subsection{A margin at level one}
+
+For a label $y\in\{0,1\}$ and a real prediction $z$ define
+\[
+ \clip(q)=\min(1,\max(0,q)),\qquad
+ \ell_m(y,z)=\clip\left(1+(2y-1)\frac{z-1}{m}\right).
+\]
+The loss lies in $[0,1]$ and is $1/m$-Lipschitz in $z$. It charges one
+for a wrong label and decreases linearly to zero over a margin of width
+$m$ on the correct side. The two statistics at a retained anchor are
+\[
+ L_c=\int_D\ell_m(\ind_S(x),F_c(x))\dd\gamma(x),\qquad
+ H_c^2=\int_D\|(D^2F_c(x))_-\|_{\Frob}^2\dd\gamma(x).
+\]
+
+\begin{lemma}\label{lem:shell}
+For a convex input of mass at least $e/4$ and a good anchor,
+\begin{equation}\label{eq:good}
+ L_c\le16n(2+R)m=e/128,\qquad H_c=0 .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Lemma~\ref{lem:anchor} gives $H_c=0$. By \eqref{eq:smoothing} the loss
+vanishes up to a null set outside $|p_c-1|\le2m$. This shell lies between
+the dilates with factors $1-4m$ and $1+4m$. To control their masses set
+\[
+ V(u)=\gamma(c+u(K-c))
+     =\int_K u^n\phi(c+u(z-c))\dd z.
+\]
+On $1/2\le u\le3/2$ the derivative of the integrand is bounded by a
+polynomial in $|z|$ times a decaying Gaussian, for fixed $c,n$. Thus
+differentiation is valid even for unbounded $K$. Substituting
+$x=c+u(z-c)$ back into the derivative and enlarging the integration
+region after taking absolute values gives
+\[
+ |V'(u)|\le\frac1u\int_{\R^n}|n-x\cdot(x-c)|\dd\gamma(x)
+       \le2(2n+R\sqrt n)\le2n(2+R).
+\]
+Since $4m<1/2$, the mass difference is at most $8m\cdot2n(2+R)$.
+\end{proof}
+
+\subsection{A dichotomy for every measurable input}
+
+\begin{proposition}\label{prop:witness}
+For every $S$ and every $c\in D$,
+\begin{equation}\label{eq:setdistance}
+ d_\gamma(S,\Cvx)\le\gamma(D^c)+L_c+\frac{\sqrt{\gamma(D)}}{m}H_c
+             \le e/100+L_c+H_c/m .
+\end{equation}
+If $d_\gamma(S,\Cvx)\ge e$ and $L_c\le e/4$, then $H_c>W$. For a
+fresh $x\sim\gamma$ the event
+\begin{equation}\label{eq:witness}
+ x\in D\quad\text{and}\quad \|(D^2F_c(x))_-\|_{\Frob}\ge W/2
+\end{equation}
+then has probability at least $W^2/(2C^2)$.
+\end{proposition}
+
+\begin{proof}
+For any finite convex $G$ on $\R^n$, the sublevel set $K_G=\{G\le1\}$
+is closed and convex. A disagreement at $x$ forces
+$\ell_m(\ind_S(x),G(x))=1$, including the tie $G(x)=1$ when $x\notin S$.
+Hence on $D$,
+\[
+ \ind_{S\triangle K_G}(x)
+ \le\ell_m(\ind_S(x),F_c(x))+|G(x)-F_c(x)|/m.
+\]
+Integrate, charge $\gamma(D^c)$ for the omitted points and take the
+infimum over $G$. Applying \eqref{eq:distance} with
+$\lam=\gamma(\,\cdot\mid D)$ multiplies the conditional error bound
+$H_c/\sqrt{\gamma(D)}$ by $\gamma(D)$. This proves \eqref{eq:setdistance}.
+
+If both $L_c\le e/4$ and $H_c\le W$, the right side is at most
+$e/100+e/4+W/m<e$. Finally, if $q$ is the probability of
+\eqref{eq:witness}, Lemma~\ref{lem:entries} gives
+$H_c^2\le W^2/4+C^2q$. Thus $H_c>W$ implies the claimed bound on $q$.
+\end{proof}
+
+The soundness argument imposed no condition on the sections of $S$
+along rays. The same distance is obtained if the comparison sets are
+required to be bounded closed convex bodies with interior. Indeed a
+positive-mass convex set may be closed and intersected with growing
+balls at arbitrarily small additional cost. For a null set use balls
+of arbitrarily small Gaussian mass.
+
+\section{The non-adaptive tester}\label{sec:algorithm}
+
+We give the complete sampling and decision rules. The same centers
+serve the label and curvature checks at an anchor. We will bound all
+errors simultaneously, before any anchor is selected by its empirical
+loss.
+
+\subsection{Sample sizes and query locations}
+
+For a positive integer $k$ let $b(k)=1+\lfloor\log_2(200k)\rfloor$
+be the number of binary digits of $200k$. Thus
+$\exp(-b(k))\le2^{-b(k)}\le1/(200k)$. Put
+\[
+ \reps(B,d,k)=\left\lceil 2(B/d)^2 b(k)\right\rceil .
+\]
+For independent copies of a variable in $[-B,B]$, Hoeffding's
+inequality~\cite{Hoeffding} bounds the probability that their mean
+differs from its expectation by more than $d$ by
+$2\exp(-N'd^2/(2B^2))$ for $N'$ draws. With $\reps(B,d,k)$ draws
+this is at most $1/(100k)$.
+
+Use the constants of Section~\ref{sec:ray} and set
+\[
+\begin{aligned}
+ N_0&=\reps(1,e/8,1), & J&=\lceil50/e\rceil,\\
+ N&=\reps(1,e/32,J)+\left\lceil 2(C/W)^2 b(J)\right\rceil,
+     & Q&=JN(1+n^2),\\
+ d_0&=me/32, & d_2&=W/(8n^2),\\
+ N_1&=\reps(M,d_0,Q), & N_2&=\reps(A,d_2,Q).
+\end{aligned}
+\]
+All Gaussian draws below have law $\gamma$ and are independent. The scale and kernel draws
+are fresh and independent for each scalar observation.
+\begin{enumerate}
+ \item Draw $N_0$ Gaussian points for a mass estimate and include them
+ in the query list.
+ \item Draw $J$ Gaussian anchors $c$. Retain those in $D$. No label at
+ an anchor is needed.
+ \item For each retained anchor draw $N$ Gaussian centers $x$. Skip
+ every center outside $D$, assigning it loss zero. For each $x\in D$
+ include $x$ in the list for its label. Also include the ray locations
+ from Lemma~\ref{lem:entries} for $N_1$ value draws and $N_2$ draws
+ for each of the $n(n+1)/2$ upper triangular Hessian entries.
+\end{enumerate}
+All skips are determined by coordinates. Every scale is drawn
+unconditionally, with no search for an endpoint of a ray. Submit this
+entire list before receiving any answers.
+
+\subsection{Decision rule}
+
+Let $\widehat p$ be the fraction of positive labels in the mass sample.
+At each tested pair $(c,x)$ write $\widehat f_{c,x}$ for the value mean
+and $T_{c,x}$ for the matrix of entry means, reflected across the diagonal.
+For the centers $x_1,\ldots,x_N$ of $c$ define
+\[
+ \widehat L_c=\frac1N\sum_{i:\,x_i\in D}
+     \ell_m(\ind_S(x_i),\widehat f_{c,x_i}).
+\]
+Accept if $\widehat p\le e/2$. Also accept if some retained anchor
+satisfies \emph{both} conditions
+\[
+ \widehat L_c\le e/8,\qquad
+ T_{c,x}+\frac{W}{4n}I_n\succeq0
+       \quad\text{at every tested center of that anchor}.
+\]
+Reject in all other cases.
+
+The matrix check uses arithmetic and comparisons. A negative diagonal
+entry precludes positive semidefiniteness. A zero diagonal entry
+requires its entire row to vanish by the two-by-two principal minors,
+in which case delete the row and column. For a positive pivot $a$,
+completing the square reduces the check on
+$\left(\begin{smallmatrix}a&u^\top\\u&B\end{smallmatrix}\right)$
+to the same check on $B-uu^\top/a$. Recursion terminates after at most
+$n$ deletions or pivots.
+
+\subsection{Simultaneous accuracy}
+
+\begin{lemma}\label{lem:accuracy}
+With probability at least $1-3/100$, all of the following hold.
+The mass estimate is within $e/8$ of $\gamma(S)$, each $\widehat L_c$
+is within $e/16$ of $L_c$, and at every tested pair the matrix check
+passes if $D^2F_c(x)\succeq0$ and fails if \eqref{eq:witness} holds.
+\end{lemma}
+\begin{proof}
+The mass estimate has failure probability at most $1/100$.
+Conditional on the anchors, the losses computed with \emph{true}
+$F_c$ values, including zeros outside $D$, are independent within
+each batch, bounded by one and of mean $L_c$. The first term of $N$
+and a union bound over at most $J$ anchors give error at most $e/32$
+for every such empirical mean except with probability at most $1/100$.
+
+Next condition on anchors and centers. There are at most
+$JN(1+n(n+1)/2)\le Q$ scalar means to estimate. Using the envelopes
+of Lemma~\ref{lem:entries} and the choices of $N_1,N_2$, with total
+exception probability at most $1/100$ all value errors are at most
+$d_0$ and all entry errors at most $d_2$. Removing the conditioning
+and combining the three events, the Lipschitz bound on the loss gives
+\[
+ |\widehat L_c-L_c|\le e/32+d_0/m=e/16.
+\]
+The matrix error in operator norm is bounded by its Frobenius norm,
+at most $nd_2=W/(8n)$. Thus the shift by $W/(4n)$ suffices whenever
+the true Hessian is positive semidefinite. Under \eqref{eq:witness}
+some eigenvalue is at most $-W/(2\sqrt n)\le-W/(2n)$. On its unit
+eigenvector the shifted estimate has quadratic form at most
+\[
+ -W/(2n)+W/(8n)+W/(4n)=-W/(8n)<0 .
+\]
+This proves the two matrix assertions.
+\end{proof}
+
+\subsection{Completeness, soundness and amplification}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tester}]
+Suppose first that $S$ is convex. If $\gamma(S)<e/4$, mass accuracy
+gives $\widehat p<3e/8$ and the tester accepts. Otherwise the probability
+of missing all good anchors is at most
+\[
+ (1-e/5)^J\le\exp(-Je/5)\le\exp(-10)<1/100
+\]
+by \eqref{eq:anchor}. On the event in Lemma~\ref{lem:accuracy}, every
+good anchor passes all its matrix checks by Lemma~\ref{lem:anchor},
+and by \eqref{eq:good} its empirical loss is at most
+$e/128+e/16<e/8$. The failure probability is at most $4/100$.
+
+Now let $d_\gamma(S,\Cvx)\ge\eps$. Comparison with the empty set gives
+$\gamma(S)\ge\eps\ge e$, excluding acceptance by mass on the accuracy
+event. On this event any anchor passing the empirical loss check has
+$L_c\le e/8+e/16<e/4$. Condition on the anchors alone. For each
+retained anchor with \emph{true} $L_c\le e/4$, the probability that
+all centers miss \eqref{eq:witness} is, by Proposition~\ref{prop:witness},
+at most
+\[
+ \left(1-\frac{W^2}{2C^2}\right)^N
+ \le\exp\left(-\frac{NW^2}{2C^2}\right)
+ \le\exp(-b(J))\le\frac{1}{200J}.
+\]
+Take the union bound over these anchors before inspecting empirical
+losses. This avoids conditioning the curvature samples on their own
+label statistics. Except with probability at most $1/200$ every such
+anchor has a witness, which causes rejection of that anchor on the
+accuracy event. The total failure probability is at most
+$3/100+1/200=0.035$.
+
+For the cost, count a label, a value estimate and all the upper triangular
+entries at each possible pair. The deterministic upper bound is
+\begin{equation}\label{eq:cost}
+ N_0+JN\left(1+N_1+\frac{n(n+1)}2N_2\right).
+\end{equation}
+For clarity, the parameter orders obtained by substitution are
+\[
+\begin{aligned}
+ R,\ r^{-1}&=\Theta(n^2/e),&
+ m^{-1}&=\Theta(n^3/e^2),&
+ s^{-1}&=\Theta(n^6/e^3),\\
+ M&=\Theta(n^4/e^2),&
+ A&=\Theta(n^{16}/e^8),&
+ W^{-1}&=\Theta(n^3/e^3),\\
+ C/W&=\Theta(n^{20}/e^{11}),&
+ M/d_0&=\Theta(n^7/e^5),&
+ A/d_2&=\Theta(n^{21}/e^{11}).
+\end{aligned}
+\]
+Let $\ell=\log(2n/e)$. We have $N_0=O(e^{-2})$, $J=O(e^{-1})$ and
+$N=O(n^{40}e^{-22}\ell)$. Thus $Q$ is bounded by a polynomial in $n/e$,
+so $b(Q)=O(\ell)$. Consequently $N_1=O(n^{14}e^{-10}\ell)$ and
+$N_2=O(n^{42}e^{-22}\ell)$. In the dominant term of \eqref{eq:cost}
+the powers of $n$ add to $40+2+42=84$, and those of $1/e$ to
+$1+22+22=45$. Only $N$ and $N_2$ contribute logarithms to this term.
+Since $\eps/2\le e\le\eps$, this gives the stated bound uniformly
+over $0<\eps\le1$.
+\end{proof}
+
+For failure probability $\alpha\in(0,1)$ one may take any odd number
+of independent copies at least $6\log(1/\alpha)$ and use majority.
+Hoeffding's inequality gives error at most $\alpha$ since
+$12(1/2-0.04)^2>1$. All copies can be queried together.
+
+\section{Obstructions and limits of the method}\label{sec:limits}
+
+\paragraph{A convex radial integral can predict the wrong set.}
+In one dimension let $S=\{x:|x|\le1\ \text{or}\ |x|\ge2\}$ and $c=0$.
+For $|z|\le M$ the excluded scales form the interval
+$(|z|/2,|z|)$, so $g_0(z)=|z|/2$. The smoothing neighborhood of the
+box is contained in this range, hence $F_0$ is convex there. Yet every
+interval meeting both $[0,1]$ and $[2,3]$ contains $(1,2)$. Every other
+interval misses at least one of the two unit intervals. The error is
+at least the smallest Gaussian mass of the three intervals, a positive
+constant. Thus even exact Hessian information at this anchor cannot
+replace the comparison with labels in \eqref{eq:setdistance}.
+
+\paragraph{The trace can hide a negative direction.}
+The function $F(x,y)=x^2-y^2$ has Hessian trace zero everywhere, as
+does the zero function. Its negative eigenvalue has magnitude two.
+The matrix pairing in \eqref{eq:field} retains this distinction.
+Estimating the entries and testing a shifted matrix detects a single
+sufficiently negative eigenvalue without sampling its eigenvector.
+
+\paragraph{The coupling matters.}
+Two identical Gaussian laws have minimum squared transport cost zero.
+The coupling $(p,-p)$ with $p\sim\gamma$ costs $4n$. Reflection is
+excluded by the convex-gradient hypothesis of Lemma~\ref{lem:disp}.
+A bound only on the minimum cost would give no estimate for the
+particular difference $Y-X$ in \eqref{eq:score}, or for the increments
+of $X$ used to prove \eqref{eq:energy}. Almost-everywhere derivatives
+alone would also be insufficient. The function $\operatorname{sign}(p)$,
+the derivative of $|p|$ off zero, has pointwise derivative zero almost
+everywhere but distributional derivative $2\delta_0$.
+
+\paragraph{A disconnected reference domain.}
+In dimension one replace $D$ by $[-L-1,-L]\cup[L,L+1]$, $L>1$.
+Let $\lam$ be the Gaussian conditioned on this union and let $\eta$
+be $\lam$ conditioned on the positive component. The increasing
+quantile maps from $\gamma$ to these two laws are gradients of finite
+convex functions. On half the source their values differ by at least
+$2L$, giving mean square displacement at least $2L^2$, whereas
+$2\KL(\eta\mid\lam)=2\log2$. The first map has a jump at zero.
+This example violates both \eqref{eq:disp} and the weak regularity in
+Lemma~\ref{lem:deriv}. Our transport reference is the Gaussian
+conditioned on the box, even for a highly disconnected input.
+
+\paragraph{Tolerance and precision.}
+Start with the real line and remove $(T,\infty)$ for $T>1$.
+With $c=0$ and $z=1$ the change in $g_0(1)$ is $1/T$, although the
+Gaussian mass removed is at most $\exp(-T^2/2)$. Even this change
+between two convex sets shows that Gaussian error alone can be much
+smaller than the change in the radial statistic. The identification in
+Lemma~\ref{lem:anchor} uses exact convexity. Moreover a measurable oracle
+can be modified arbitrarily on the countable set of machine-representable
+points without changing its Gaussian distance to convexity. The
+absolute continuity argument following \eqref{eq:ray} concerns the
+actual continuous draws. It does not justify rounding them or replacing
+the ray queries by independent labeled Gaussian samples.
+
+\section{Scope of the finite checks}\label{sec:checks}
+
+The accompanying \texttt{verify.py} uses exact integer and rational
+arithmetic. It checks kernel normalization, boundary values, derivative
+envelopes and 306 diagonal and mixed moment identities. A separate
+one-dimensional scaling example takes $p\sim N(0,\sigma^2)$,
+$X=p/\sigma$, $Y=(1+td)X$ and $d=\delta(1/\sigma-\sigma)$.
+This checks the sign of the score and the $p$ correction in
+\eqref{eq:score} on 96 polynomial cases in an unbounded model.
+
+For a compact example on $[-1,1]^2$, put $v=(1,-2)^\top$,
+$w(x)=(1-x^2)^2$ and $B(x,y)=vv^\top w(x)w(y)$. Form
+$h=\sum_{i,j}\partial_i^*\partial_j^*B_{ij}$, where
+$\partial_i^*f=x_i f-\partial_i f$ is the Gaussian adjoint.
+Both $w$ and $w'$ vanish at the endpoints. Two integrations by parts
+give the pairing in \eqref{eq:field}. The script checks it on
+169 monomials, retaining the boundary density in the Gaussian moment
+recurrence. This tests the off-diagonal terms for a prescribed field.
+
+The script also checks the threshold inequality on 4,802 grid cases,
+selected parameter inequalities by nonnegative coefficients after
+$n=1+x$ and $1/e=2+y$, the integer budgets on 54 parameter pairs, and
+the arithmetic of the error bounds and exponents. Existence of the
+field, the analytic limits and the success guarantees of the randomized
+tester are proved in the text. The script neither proves those claims
+nor runs the tester at its full query budget.
+
+\newpage
+\section*{Author contributions and use of AI}
+Qian Peng and Peiwei Wu conceived the research program, formulated the algorithmic framework and proof strategy, reviewed and revised the manuscript, and take responsibility for the content of the paper. AI assistants (Antigravity and Codex) contributed to proof exploration, verification scripting, and manuscript drafting.
+
+\begin{thebibliography}{10}
+\raggedright
+\bibitem{AGS}
+L.~Ambrosio, N.~Gigli and G.~Savar\'e.
+\emph{Gradient Flows in Metric Spaces and in the Space of Probability Measures}.
+Second edition, Birkh\"auser, Basel, 2008.
+
+\bibitem{BST}
+J.~Backhoff-Veraguas, W.~Schachermayer and B.~Tschiderer.
+\doi{10.1214/25-AAP2221}{The Bass functional of martingale transport}.
+\emph{Annals of Applied Probability} \textbf{35} (2025), no.~6,
+4282--4301. \arxiv{2309.11181}.
+
+\bibitem{CDNSW}
+X.~Chen, A.~De, S.~Nadimpalli, R.~A. Servedio and E.~Waingarten.
+\doi{10.1137/1.9781611978322.13}{Lower bounds for convexity testing}.
+In \emph{Proceedings of the 2025 Annual ACM--SIAM Symposium on Discrete
+Algorithms} (SODA 2025), 446--488. \arxiv{2410.17958}.
+
+\bibitem{CFSS}
+X.~Chen, A.~Freilich, R.~A. Servedio and T.~Sun.
+\doi{10.4230/LIPIcs.APPROX-RANDOM.2017.37}{Sample-based high-dimensional convexity testing}.
+In \emph{Approximation, Randomization, and Combinatorial Optimization.
+Algorithms and Techniques} (APPROX/RANDOM 2017), LIPIcs \textbf{81},
+37:1--37:20. \arxiv{1706.09362}.
+
+\bibitem{EG}
+L.~C. Evans and R.~F. Gariepy.
+\emph{Measure Theory and Fine Properties of Functions}.
+Revised edition, CRC Press, Boca Raton, 2015.
+
+\bibitem{FPMN}
+R.~Ferreira Pinto Jr., C.~Marcussen, E.~Mossel and S.~Nadimpalli.
+\doi{10.4230/LIPIcs.APPROX/RANDOM.2026.62}{Learning and testing convex functions}.
+In \emph{Approximation, Randomization, and Combinatorial Optimization.
+Algorithms and Techniques} (APPROX/RANDOM 2026), LIPIcs \textbf{392},
+62:1--62:24. \arxiv{2511.11498}.
+
+\bibitem{Hoeffding}
+W.~Hoeffding.
+\doi{10.1080/01621459.1963.10500830}{Probability inequalities for sums of bounded random variables}.
+\emph{Journal of the American Statistical Association} \textbf{58} (1963),
+no.~301, 13--30.
+
+\bibitem{Kol}
+A.~V. Kolesnikov.
+\doi{10.1137/S0040585X97985947}{On Sobolev regularity of mass transport and transportation inequalities}.
+\emph{Theory of Probability and Its Applications} \textbf{57}
+(2013), no.~2, 243--264. \arxiv{1007.1103}.
+
+\bibitem{Sant}
+F.~Santambrogio.
+\doi{10.1016/j.jfa.2016.04.009}{Dealing with moment measures via entropy and optimal transport}.
+\emph{Journal of Functional Analysis} \textbf{271} (2016), no.~2,
+418--436. \arxiv{1507.04187}.
+
+\bibitem{Villani}
+C.~Villani.
+\emph{Topics in Optimal Transportation}.
+Graduate Studies in Mathematics \textbf{58}, American Mathematical
+Society, Providence, RI, 2003.
+\end{thebibliography}
+\end{document}

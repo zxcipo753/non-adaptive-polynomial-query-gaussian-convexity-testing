@@ -1,0 +1,25 @@
+{
+  "title": "Non-Adaptive Polynomial-Query Testing of Exact Convexity Under the Standard Gaussian Measure",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "publication_date": "2026-12-29",
+  "version": "1.0.0",
+  "creators": [
+    {
+      "name": "Peng, Qian",
+      "orcid": "0009-0009-2486-2485"
+    },
+    {
+      "name": "Wu, Peiwei",
+      "orcid": "0009-0008-3096-1669"
+    }
+  ],
+  "description": "We give a non-adaptive, two-sided tester for the standard Gaussian convexity testing problem. It accepts a convex set and rejects a measurable set at Gaussian symmetric-difference distance at least ε from every convex set, each with probability at least 0.96. The standard promise requires exact convexity in the yes case and gives no positive tolerance. The tester uses O(n⁸⁴ ε⁻⁴⁵ log²(2n/ε)) membership queries at arbitrary real points, with exact continuous sampling and real arithmetic. There is no finite-precision rounding guarantee. For fixed proximity the bound is polynomial in the dimension. Its exponents are of theoretical interest only, and the optimal query rate remains open. The tester averages the length of the excluded scales along perturbed rays. For a convex set and a suitable anchor this recovers a smoothed gauge. For arbitrary sets a label check controls the information lost in averaging. The key analytic estimate bounds the distance in L¹ to convex functions by the root mean square Frobenius norm of the negative part of the Hessian under a Gaussian conditioned on a compact convex domain.\n\nThe companion script verify.py checks selected identities, parameter inequalities and query counts using exact arithmetic.",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/zxcipo753/non-adaptive-polynomial-query-gaussian-convexity-testing",
+      "scheme": "url",
+      "relation": "isSupplementTo"
+    }
+  ]
+}
