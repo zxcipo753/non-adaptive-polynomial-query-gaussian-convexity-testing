@@ -44,6 +44,21 @@ def ceil_root(x, degree):
     return r
 
 
+def ceil_cube_root(x):
+    """Least integer whose cube is at least a positive rational."""
+    a = ceil(x)
+    check(a > 0, "cube root")
+    z = 1 << ((a.bit_length()+2)//3)
+    while True:
+        y = (2*z+a//(z*z))//3
+        if y >= z:
+            break
+        z = y
+    z += (z**3 < a)
+    check((z-1)**3 < x <= z**3, "exact cube ceiling")
+    return z
+
+
 def normal(k):
     if k < 0 or k % 2:
         return 0
@@ -66,6 +81,29 @@ def transport_check():
             check(first_order == field+moment_term <= difference, "score correction")
             count += 1
     print("Transport sign controls:", count)
+
+
+def midpoint_check():
+    # Congruence by J^(-1/2) can be checked without irrational entries:
+    # the relative change is similar to J^(-1)(Y-X).
+    def det(a):
+        return a[0][0]*a[1][1]-a[0][1]*a[1][0]
+
+    mats = [((a, b), (b, d)) for a, b, d in
+            product(range(1, 5), range(-2, 3), range(1, 5)) if a*d > b*b]
+    for x, y in product(mats, repeat=2):
+        j = [[F(x[r][c]+y[r][c], 2) for c in range(2)] for r in range(2)]
+        diff = tuple(sub(a, b) for a, b in zip(y, x))
+        inv = [[j[1][1], -j[0][1]], [-j[1][0], j[0][0]]]
+        w = [[sum(inv[r][k]*diff[k][c] for k in range(2))/det(j)
+              for c in range(2)] for r in range(2)]
+        w2 = [[sum(w[r][k]*w[k][c] for k in range(2))
+               for c in range(2)] for r in range(2)]
+        assert tr(w2) >= 0 and tr(diff) == fro(j, w)
+        assert tr(diff)**2 <= fro(j, j)*tr(w2)
+        assert det(x)*det(y) == det(j)**2*(1-tr(w2)/4+det(w2)/16)
+    assert F(normal(4)-normal(2)**2, 4) == F(1, 2)
+    print("Midpoint determinant, trace pairing and quadratic equality case passed")
 
 
 def score_check():
@@ -196,13 +234,13 @@ def endpoint_check():
     # Rational two-coordinate plane of a high-dimensional model.
     # Choose lambda and displacement such that alpha is rational.
     for lam, sign1, sign2 in product((F(1), F(5, 4), F(2)), (-1, 1), (-1, 1)):
-        root_n, root_L, p = 2**16, 7, 2**17
+        root_n, root_L, root_lam, p = 2**12, 7, 5, 2**25
         check(p*root_n**2 == 2**(root_L**2), "ambient dimension")
-        c = (F(sign1*3*root_L), F(0))
+        c = (F(sign1*3*root_lam), F(0))
         z = (c[0], F(root_n, 2))
-        m, rho = 512*p*root_L**2, F(1, 1024*root_L)
+        m, rho = 512*p*root_L*root_lam, F(1, 1024*root_L)
         w = (c[0], F(root_n, m))
-        a = (rho*z[0]/lam, rho*z[1]/lam + sign2*2*root_L)
+        a = (rho*z[0]/lam, rho*z[1]/lam + sign2*2*root_lam)
         alpha = 2*lam/(m*rho)
         y = tuple((w[i]-alpha*a[i])/(1-alpha) for i in range(2))
         check(0 < alpha < F(1, 2), "mixture coefficient")
@@ -238,10 +276,12 @@ def pairing_check():
         primitive = [F(j % 2, 2*k) for j in range(2*k+1)]
         check(max(primitive[j]-primitive[i] for j in range(2*k+1)
                   for i in range(j+1)) == F(1, 2*k), "strip discrepancy")
-    # On a halfspace with x=c=0 the common scale does not help.
-    # The unconditional paired RMS claim would require mu <= 16 beta.
-    n = 2**24
-    assert F(n+1, 2*n) > F(16, 2**6)
+    # A shared scale must be conditioned upon before taking the variance.
+    second = F(sum((bits[i][a]-bits[j][a])**2 for i, j, a in
+                   product(range(4), range(4), range(3))), 2*4*4*3)
+    means = [F(sum(row[a] for row in bits), 4) for a in range(3)]
+    assert second == sum(z*(1-z) for z in means)/3
+    assert F(sum(paired), 48)**2 <= second*F(sum(t*t for t in scores), 4)
     print("Shared-scale cancellation, conditional variance and finite-point obstruction passed")
 
 
@@ -297,7 +337,6 @@ def heat_check():
         for y, delta in zip((F(1, 5), F(-3, 7)), (x1, x2)):
             upper, shift, weight = y/b, F(delta, a-b), F(b, a)
             check(weight*upper+(1-weight)*shift == (y+delta)/a, "pair certificate")
-    check(2*17**2+256 <= 32**2 and normal(16) < 7**8, "paired tail bound")
     check((F(1, 8)+F(1, 4))**2/F(1, 2)**2 == F(9, 16), "direction weights")
     check(2**16//4096 == 16 and 16*3 == 48 and 64//4 == 16, "variance amplification")
     print("Heat derivative, 39 variance splits, gradient sampling and pair hull passed")
@@ -310,19 +349,20 @@ def query_counts(n, eps):
     p = F(2**16)/e
     t = n*p
     log = ceil_log2(t)
-    radius2 = 16*n*log
-    m2 = 1/(p*p*n*log)
-    smooth2, w2 = m2/p**2, m2/p
     lam = ceil_log2(p)
+    check(log <= n*lam, "conditioning radius")
+    radius2 = 16*n*lam
+    m2 = 1/(p*p*n*lam)
+    smooth2, w2 = m2/p**2, m2/p
     check(lam <= log <= lam+ceil_log2(n), "logarithmic scales")
     check(smooth2 >= t**-6 and 64*m2 < 1, "margin")
-    check(1/t**3+e/2+4*w2/m2 < e, "distance implication")
+    check(1/t**3+e/2+2*w2/m2 < e, "distance implication")
     check(98/p < e/32 and e/4-96/p > e/8 and e*p/16 == 4096, "loss margins")
     q0 = e/4
     check(2*F(lam, lam-1)+F(lam, (lam-1)**2) <= 3, "translation cost")
     check(q0/(2*exp_upper(3)) >= 1/p, "anchor measure")
     check((t**2-1)**2 >= 64*radius2*(p/128)**2, "net cardinality base")
-    check(2**16*log/(512*p*log)**2 <= (128/p)**2, "small ambient radius")
+    check(2**16*log/((512*p)**2*log*lam) <= (128/p)**2, "small ambient radius")
 
     def search(ratio2, repeats=1):
         k = ceil_log2_sqrt(4*ratio2)
@@ -340,14 +380,43 @@ def query_counts(n, eps):
     def routine(b2, d2):
         return (256*log+1)*ceil(256*b2/d2)
 
+    def paired_schedule(mean2, full2, q, inv_beta_q, repeats):
+        # mean2 = (E0/W)^2 and full2 = (B/W)^2. Compare threshold
+        # squares to beta by raising both positive sides to the q-th power.
+        check(full2 == 4*n**2*mean2 and 1 <= inv_beta_q <= n**(2*q),
+              "matrix-to-mean ratio and pilot floor")
+        k = ceil_log2_sqrt(4*mean2)
+        n_pil = n_mat = 0
+        for j in range(k+1):
+            a = F(4**j, 4)
+            num = ceil(512*repeats*a)
+            inv_level = min(inv_beta_q, (4*mean2/a)**q)
+            check(1 <= inv_level <= inv_beta_q, "pilot range")
+            batch = ceil_root(2**(11*q)*inv_level, q)
+            check(batch*(256*log+1) <= t**6, "pilot cap")
+            n_pil += batch*num
+            if a**q*inv_beta_q < mean2**q:
+                check(inv_level == inv_beta_q, "low levels use base precision")
+                # Bp^2/B^2 = min(1/4, 16*beta). Take the q-th
+                # power first to keep the final ceiling exact.
+                factor_q = min(F(1, 4)**q, F(16**q)/inv_beta_q)
+                check((full2/mean2)**q*factor_q >= 1, "paired RMS majorizes mean")
+                n_mat += num*ceil_root((2**14*full2/a)**q*factor_q, q)
+            else:
+                check((mean2/(2*a))**q < inv_level, "passing pilot excludes flag")
+        check(n_pil <= 516*4*(2**11+1)*repeats*(k+1)*mean2, "dyadic pilots")
+        check(n_mat**q*inv_beta_q <= (2**25*repeats*(k+1)*16*full2)**q,
+              "matrix batches")
+        return 2*(256*log+1)*(n_pil+n_mat)
+
     # Two-sided pilot and matrix counts. The q-th power of beta is rational.
     mass = routine(1, (e/8)**2)
     paired_counts = []
     for q, c, repeats in ((4, lam, lam), (2, 2, 1)):
         cap2 = c**2*p**2*log
-        inv_s4 = cap2/smooth2
+        inv_s4 = c**2*p**2*lam/smooth2
         ratio2 = 16*n**2*cap2*inv_s4/w2
-        check(ratio2 == 16*n**4*p**11*c**4*log**4 <= t**20, "bounded ratio")
+        check(ratio2 == 16*n**4*p**11*c**4*log*lam**3 <= t**20, "bounded ratio")
         check(4*(n*n+n)*inv_s4 <= t**24, "tail amplification")
         k, count, cost = search(ratio2, repeats)
         check(k+1 <= 12*log and count <= t**23 and cost <= t**27, "bounded search caps")
@@ -362,40 +431,30 @@ def query_counts(n, eps):
             check(n/(kc*q0) <= p**-2 and 4*kc <= hc*q0, "empirical anchor")
         ratio0 = 4*cap2*inv_s4/w2
         k0, count0, _ = search(ratio0, repeats)
-        check(ratio0 == 4*n**2*p**11*c**4*log**4 and count0 <= count, "mean envelope")
+        check(ratio0 == 4*n**2*p**11*c**4*log*lam**3 and count0 <= count, "mean envelope")
         depth = 1 if q == 4 else ceil_log2_sqrt(cap2*t**500)
         check(depth <= 254*log, "raw tree depth")
-        block = 256*log+1
-        inv_beta_q = min(n**q, log**2*inv_s4)
-        check(1 <= inv_beta_q <= n**q and inv_beta_q <= log**2*inv_s4,
-              "pilot floor and smooth increment")
-        pilot = block*ceil_root(2**(25*q)*inv_beta_q, q)
-        check(pilot <= t**6, "pilot cap")
-        paired_search = 0
-        for j in range(k0+1):
-            a = F(4**j, 4)
-            batch = ceil_root((2**14*ratio2/a)**q/inv_beta_q, q)
-            paired_search += block*ceil(512*repeats*a)*batch
-        check(paired_search**q*inv_beta_q <= (2**32*log*repeats*(k0+1)*ratio2)**q,
-              "paired matrix sum")
-        total = hc+depth*(mass+anchors*(loss+2*(paired_search+count0*pilot)))
+        inv_beta_q = min(n**(2*q), log**2*inv_s4)
+        qp = paired_schedule(ratio0, ratio2, q, inv_beta_q, repeats)
+        total = hc+depth*(mass+anchors*(loss+qp))
         check(total < t**45, "complete paired count")
         paired_counts.append(total)
 
-    # Case II
-    cap = 512*p*log
-    v2 = 256*cap**2*log
-    inv_s4 = 1024*log*v2/smooth2
+    # Homogeneous bisection with a separate proximity logarithm.
+    cap2 = (512*p)**2*log*lam
+    v2 = 256*cap2*lam
+    inv_s4 = 1024*lam*v2/smooth2
     d2 = w2/(256*n*inv_s4)
     ratio2 = 16*n**2*v2*inv_s4/w2
-    check(ratio2 == 2**66*n**4*p**11*log**9 <= t**30, "case II squared ratio")
-    check(0 < d2/v2 <= e/16 and d2 <= smooth2, "detection probability")
-    depth = ceil_log2_sqrt(4096*cap**2*log/d2)
-    check(depth <= 20*log and cap**2/4**depth <= d2/(4096*log), "bisection")
-    trials = ceil(16*v2/d2)
-    check(trials == ceil(256*ratio2/n) <= t**32, "directional trials")
+    check(ratio2 == 2**66*n**4*p**11*log**2*lam**7 <= t**30, "homogeneous ratio")
+    check(0 < d2/v2 <= (e/16)**2 and d2 <= smooth2, "detection probability")
+    depth = ceil_log2_sqrt(4096*cap2*lam/d2)
+    check(depth <= 20*log and cap2/4**depth <= d2/(4096*lam), "bisection")
+    trials = ceil_cube_root(16**3*(v2/d2)**2)
+    check(v2/d2 == 16*ratio2/n and trials <= ceil(256*ratio2/n) <= t**32,
+          "directional trials")
     k, count, cost = search(ratio2)
-    check(k+1 <= 17*log and count <= t**33 and cost <= t**37, "case II crude caps")
+    check(k+1 <= 17*log and count <= t**33 and cost <= t**37, "homogeneous list caps")
     sample0 = ceil(512*radius2*(p/128)**2*n*log)
     floor_mass = e**2/8
     sample1 = ceil(2**13*n/floor_mass)
@@ -406,26 +465,19 @@ def query_counts(n, eps):
     calls2 = h0+1+h1+trials+(depth+1)*(cost+(4+3*n)*trials)
     check(calls2 <= t**50, "unpaired certificate count")
     # Both members of each scalar and matrix pair are charged.
-    inv_beta2 = min(n**2, log**4*inv_s4)
-    check(1 <= inv_beta2 <= n**2 and inv_beta2 <= log**4*inv_s4,
-          "one-sided variance scale")
-    pilot = (256*log+1)*ceil_root(2**50*inv_beta2, 2)
-    check(pilot <= t**6, "homogeneous pilot cap")
-    k0 = ceil_log2_sqrt(ratio2/n**2)
-    qp = 0
-    for j in range(k0+1):
-        norm2 = F(4**j, 4)
-        mb = ceil_root((2**14*64*ratio2/norm2)**2/inv_beta2, 2)
-        qp += 2*ceil(512*norm2)*(pilot+(256*log+1)*mb)
+    inv_beta2 = min(n**4, lam**4*inv_s4)
+    qp = paired_schedule(ratio2/(4*n**2), ratio2, 2, inv_beta2, 1)
     jr = ceil(2**16*inv_beta2)
     jg = ceil_root((2**12*log)**2*inv_beta2, 2)
     jd = ceil_root((2**14*log)**2*inv_beta2, 2)
     gc = (256*log+1)*ceil_root((2**24*log*n)**2*inv_beta2, 2)
     dg = 2*jr+jg*gc+2*jd
-    check(qp <= t**41 and dg <= t**12 and jg*jd <= t**20, "adaptive list caps")
+    check(qp <= t**41 and dg <= t**15 and jg*jd <= t**20, "adaptive list caps")
+    check(192*trials+jg < t**40 and F(1024, 3) > 240,
+          "capped primitive samplers")
     # Square twice to compare a^2/16 against two squared terms with beta.
     # It is sufficient for each of the two terms in the scale estimate to be <= a/8.
-    # s^4=1/inv_s4, delta^2<=d^2/(4096*L).
+    # s^4=1/inv_s4, delta^2<=d^2/(4096*Lambda).
     a4 = v2**2/(256**2*log**2*inv_beta2)
     check(4**4/(inv_s4*(128/p)**4) <= a4/8**4 and
           (400*d2/4096)**2 <= a4/8**4, "high variance scale comparison")
@@ -450,7 +502,7 @@ def constants_check():
     check(F(32, 1024**2) < F(1, 128)**2 and exp_upper(F(1, 8)) < 2,
           "square-root log probability bound")
     check(64-2-2 >= 40, "net union")
-    check(max(41,33+12)+3-1000 < -401 and 33+32+5-500 < -401, "adaptive union")
+    check(max(41,33+15)+3-1000 < -401 and 33+32+5-500 < -401, "adaptive union")
     # Use euler's number >2 and T>=2^17.
     t = F(2**17)
     estimation = 2*t**-216
@@ -458,7 +510,7 @@ def constants_check():
     far_error = estimation+max(11*t**-95, F(1, 2**96))
     one_error = (F(3, 2**16)+t**-40+F(1, 2**96)+t**(33-256)
                  +t**-400+F(1, 8192))
-    improved_error = one_error+F(2, 2**16)+F(9, 16)**32+t**-223+t**-246
+    improved_error = one_error+t**-200+F(2, 2**16)+F(9, 16)**32+t**-223+t**-246
     check(max(convex_error, far_error, one_error, improved_error) < F(1, 100), "error union")
     print("Margin, drift, net, conditional estimates and error unions passed")
 
@@ -474,30 +526,34 @@ def exponent_check():
     n, p, log, lam = [tuple(int(i == j) for i in range(4)) for j in range(4)]
     unit = power(n, 0)
     root_l, root_n = power(log, F(1, 2)), power(n, F(1, 2))
-    inv_m = mul(p, root_n, root_l)
+    root_a = power(lam, F(1, 2))
+    inv_m = mul(p, root_n, root_a)
     inv_smooth = mul(inv_m, p)
     inv_w = mul(inv_m, power(p, F(1, 2)))
 
-    def paired(v, extra, repeats, anchors, tree, increment):
-        inv_s2 = mul(v, extra, inv_smooth)
+    def paired(v, smoothing, repeats, anchors, tree, denom, increment):
+        inv_s2 = mul(smoothing, inv_smooth)
         envelope2 = power(mul(v, inv_s2, inv_w), 2)
-        # The pilot/matrix ratio is bounded by 1/L since n*beta >= 1.
-        pilot = mul(log, repeats, envelope2, n)
-        matrix = mul(log, log, repeats, envelope2, n, n)
-        check(mul(log, pilot) == mul(matrix, power(n, -1)), "pilot floor")
-        b = power(mul(inv_s2, log, extra, extra), -increment)
-        return [mul(anchors, tree, matrix, term) for term in (power(n, -1), b)]
+        pilot = mul(log, log, repeats, envelope2)
+        matrix = mul(pilot, n, n)
+        check(pilot == mul(matrix, power(n, -2)), "level-dependent pilot")
+        beta = power(mul(inv_s2, denom), -increment)
+        return [mul(anchors, tree, matrix, term) for term in (power(n, -2), beta)]
 
     cap = mul(p, root_l)
-    bits = paired(mul(lam, cap), unit, lam, p, unit, F(1, 2))
-    raw = paired(cap, unit, unit, unit, log, 1)
-    v = mul(p, log, root_l)
-    hom = paired(v, root_l, unit, unit, log, 1)
-    inv_d = mul(v, root_l, inv_smooth, inv_w, root_n)
-    check(power(mul(v, inv_d), 2) == (3, 11, 9, 0), "segment budget")
-    check(bits == [(3, 12, 6, 5), (F(15, 4), F(21, 2), 5, F(9, 2))], "shared bits")
-    check(raw == [(3, 11, 7, 0), (F(7, 2), 8, 5, 0)], "raw trees")
-    check(hom == [(3, 11, 12, 0), (F(7, 2), 8, F(15, 2), 0)], "homogeneous trees")
+    bits = paired(mul(lam, cap), mul(lam, p, root_a), lam, p, unit, log, F(1, 2))
+    raw = paired(cap, mul(p, root_a), unit, unit, log, log, 1)
+    v = mul(p, root_l, lam)
+    hom = paired(v, mul(v, root_a), unit, unit, log, power(lam, 2), 1)
+    inv_d = mul(v, root_a, inv_smooth, inv_w, root_n)
+    trials = power(mul(v, inv_d), F(4, 3))
+    check(trials == (2, F(22, 3), F(4, 3), F(14, 3)), "segment budget")
+    check(bits == [(2, 12, 3, 8), (F(15, 4), F(21, 2), F(5, 2), 7)], "shared bits")
+    check(raw == [(2, 11, 4, 3), (F(7, 2), 8, 3, 2)], "raw trees")
+    check(hom == [(2, 11, 5, 7), (F(7, 2), 8, F(9, 2), 3)], "homogeneous trees")
+    inv_beta_bound = mul(v, root_a, inv_smooth, power(lam, 2))
+    check(mul(n, power(log, 3), power(inv_beta_bound, 2)) == (2, 6, 4, 8),
+          "single variance branch")
 
     def simplify(rows):
         a, b = rows
@@ -506,8 +562,8 @@ def exponent_check():
         return b[0], a[1], b[2], a[3]+a[2]-b[2]
 
     rates = list(map(simplify, (bits, raw, hom)))
-    check(rates == [(F(15, 4), 12, 5, 6), (F(7, 2), 11, 5, 2),
-                    (F(7, 2), 11, F(15, 2), F(9, 2))], "uniform advertised rates")
+    check(rates == [(F(15, 4), 12, F(5, 2), F(17, 2)), (F(7, 2), 11, 3, 4),
+                    (F(7, 2), 11, F(9, 2), F(15, 2))], "simplified rates")
     print("Two branches and simplified exponents in n, inverse accuracy and the two logs:")
     for rows, rate in zip((bits, raw, hom), rates):
         print("  ", " + ".join(", ".join(map(str, row)) for row in rows),
@@ -515,8 +571,23 @@ def exponent_check():
 
 
 def pilot_and_shells():
-    check(64**4*2 <= 6000**2 and 17**2+6000 <= 8192, "pilot second moment")
-    check(F(16*8192, 2**25) == F(1, 256), "relative block failure")
+    check(4**2*2 <= 6**2 and 1+6 == 7, "pilot second moment")
+    check(8*F(3, 2)+F(5, 4) <= 16 and 2+1 <= 4, "unconditional paired cap")
+    check(8**8*2 <= 9**8 and normal(16) == 2027025 < 7**8, "paired fourth moment")
+    # exp(1) > sum_{k=0}^5 1/k! and exp(3/4) > 2.
+    low_e = sum(F(1, factorial(k)) for k in range(6))
+    check(F(32, 9)**2/low_e**2 < F(7, 4) and
+          1+F(3, 4)+F(9, 32) > 2, "Gaussian tail constants")
+    check(2*7**2+81*F(7, 4) < 16**2, "variance-dependent RMS")
+    check(3/low_e**6 < F(1, 100), "three groups on the line")
+    for cells in range(3, 21):
+        for gap in range(1, cells-1):
+            # Quantile cells with one missing interior cell. The best
+            # contiguous interval has error exactly one cell.
+            error = min(sum((i != gap) != (l <= i < r) for i in range(cells))
+                        for l in range(cells+1) for r in range(l, cells+1))
+            assert error == 1
+    check(F(16*7, 2**11) < F(1, 16), "relative block failure")
     for j in range(129):
         ratio = F(j, 32)
         tol = max(1, ratio)/4
@@ -527,14 +598,174 @@ def pilot_and_shells():
         # A linear objective in the two fractional ends is maximal at endpoints.
         gain = max(sum(signs[i:j]) for i in range(2*k+1) for j in range(i, 2*k+1))
         check(gain == 1 and F(k-gain, 2*k) == F(1, 2)-F(1, 2*k), "radial shells")
-    for c in range(2, 18):
-        for root_n in (c+1, 3*c, 100*c):
-            check(1-F(root_n-c, root_n+c)**2 <= F(4*c, root_n), "spherical cap")
     print("Relative pilot decisions and alternating-shell discrepancy passed")
+
+
+def angular_check():
+    # With delta = n^(-1/6), the remaining powers in the union bound
+    # after accounting for k+1 sample indices are delta^(-3k-1).
+    for n in (8, 100, 10000):
+        for k in (1, 2, n, n+1):
+            assert -n*(k+1)+(k-1)*(n-1)+2*(n-1)-2*k == -3*k-1
+    # Extremal radii and rational unit vectors on a plane.
+    for root6, c, h in product((64, 256, 1024), (2, 5), (F(1, 4), F(1, 2))):
+        delta = F(1, root6)
+        r, big_r = root6**3-c, root6**3+c
+        inner = r*(1-delta**2)
+        lam = h*delta/16
+        assert r-4*c/delta**2 >= F(root6**3, 2)
+        assert big_r-inner <= 2/delta and lam*inner >= h/(32*delta**2)
+        assert (lam*inner-h/2)**2+4*root6**6*(h*delta**2/64)**2 <= (lam*inner)**2
+        u = (F(1), F(0))
+        t = h*delta**2/128
+        v = ((1-t*t)/(1+t*t), 2*t/(1+t*t))
+        dist2 = sum((x-y)**2 for x, y in zip(u, v))
+        assert dot(v, v) == 1 and dist2 <= (h*delta**2/64)**2
+        for a, b in ((r, r+h), (big_r-h, big_r), (r, big_r)):
+            residual = [a*x-(1-lam)*b*y for x, y in zip(u, v)]
+            assert dot(residual, residual) == (lam*b-(b-a))**2+(1-lam)*a*b*dist2
+            assert dot(residual, residual) <= (lam*inner)**2
+    print("Angular powers and radial hull containment examples passed")
+
+
+def axial_check():
+    # Put m = r^16. Use symmetric transverse directions so the
+    # interpolated direction is exactly horizontal.
+    for r, c, h in product((16, 64, 256), (1, 4), (F(1, 8), F(1, 32))):
+        m, root = r**16, r**8
+        sigma, tau = h/(8*r**4), h/(64*r**5)
+        inner = (root-c)*(1-F(1, r**6))
+        lam = h/(16*r**2)
+        d = sigma/4
+        x, y = (1-d*d)/(1+d*d), 2*d/(1+d*d)
+        assert x*x+y*y == 1 and 2*y <= sigma
+        a = root-h
+        b = root*x
+        assert b >= a+h/2 and b-inner <= 2*r**2
+        assert lam*inner >= h*r**6/32 and 0 <= lam*b-(b-a) <= lam*inner-h/4
+        assert (lam*inner-h/4)**2+4*m*tau**2 <= (lam*inner)**2
+        e = tau/2
+        neg = (a*(1-e*e)/(1+e*e), a*2*e/(1+e*e))
+        assert (neg[0]-(1-lam)*b)**2+neg[1]**2 <= (lam*inner)**2
+        for s in (h/2, F(1, 2), 1-h/2):
+            # One fixed positive and a fresh position in its cap.
+            f = (1-s+s*x, s*y)
+            assert dot(f, f) == 1-s*(1-s)*((1-x)**2+y**2)
+            assert 2*tau/(s*(1-2*sigma)) <= 8*tau/h
+        assert 3*3*m-(4+5)*(m-1) == 9
+        assert 2*3*m-4*(m-1) == 2*m+4
+        for dim in (1, 2, 7):
+            z0 = tuple(F(i-2, 10) for i in range(dim))
+            direction = tuple(F((-1)**i, dim) for i in range(dim))
+            zt = tuple(x+lam*y for x, y in zip(z0, direction))
+            zs = tuple((x-(1-lam)*y)/lam for x, y in zip(z0, zt))
+            assert sum((x-y)**2 for x, y in zip(zs, z0)) <= 1
+            assert tuple((1-lam)*x+lam*y for x, y in zip(zt, zs)) == z0
+    print("Transverse three-point mixture, projected correction and overlap exponents passed")
+
+
+def passive_check():
+    # Verify the two-neighbour calculation by the pairwise variance
+    # formula, using f(z) = z^2, for which Taylor's bound is exact.
+    for mass in (2, 10, 10000):
+        z, w = (-2, 0, 3), [F(mass-1, mass), F(1, 3*mass), F(2, 3*mass)]
+        mu = dot(z, w)
+        gap = dot([s*s for s in z], w)-mu**2
+        assert gap == sum(w[i]*w[j]*(z[i]-z[j])**2
+                          for i in range(3) for j in range(i))
+        for j in range(3):
+            shifted = sum(a*(s-z[j])**2 for s, a in zip(z, w))
+            assert gap <= shifted <= 36*(1-w[j])
+    for m in (16, 256, 1000000):
+        for k in (2, 3, m, m+2):
+            # Exponents measured in units of 1/16.
+            decay = (m-1)*(4+3*(k-2)+5)
+            assert 3*m*(k+1)+5*k-decay == 8*k+3
+    # Scalar inequalities in the return estimate and the second batch.
+    for p in (F(1, 2000), F(1, 32), F(1, 3), F(99, 100)):
+        a = p*p/16
+        b = a*a/16
+        assert (p-a)**2-a >= p*p/2
+        assert p*p/2-2*a == 3*p*p/8
+        energy = (3*p*p/8-a)*b*b/2
+        j = 16//(p*p*b*b)+1
+        assert energy >= p*p*b*b/8 and j*energy > 2
+        eta = a*a/64
+        assert (a*a/8-b)/2-eta >= eta
+        assert eta**2-1/(2/eta)**2 >= eta**2/2
+    assert F(1, 8)+F(1, 24) < F(1, 3)
+    print("Section variance, angular exponents and heat return constants passed")
+
+
+def hull_recovery_check():
+    # The stated step is rational in dimension one. Test extreme targets
+    # and the affine correction, allowing repeated and asymmetric points.
+    r, radius = F(1), F(8)
+    for points in ((-6, -5, -5, 4, 7), (-8, 8), (-7, -6, 1, 2, 6)):
+        k = len(points)
+        c = F(sum(points), k)
+        variance = sum((x-c)**2 for x in points)/k
+        assert min(points) <= c-4*r and max(points) >= c+4*r
+        steps = ceil(16*(radius/r)**2*ceil_log2(4*k*radius/r))
+        for h in (-r, F(-1, 3), F(0), F(4, 5), r):
+            p = c
+            weights = [F(1, k)]*k
+            for _ in range(steps):
+                u = c+2*h-p
+                if abs(u) <= r*r/(2*k*radius):
+                    break
+                j = max(range(k), key=lambda i: points[i]*u)
+                theta = F(1)
+                while theta > r*abs(u)/(4*radius**2):
+                    theta /= 2
+                assert theta > r*abs(u)/(8*radius**2)
+                weights = [z*(1-theta) for z in weights]
+                weights[j] += theta
+                p = (1-theta)*p+theta*points[j]
+                assert (c+2*h-p)**2 <= (1-r*r/(8*radius**2))*u*u
+            u = c+2*h-p
+            assert abs(u) <= r*r/(2*k*radius) and dot(points, weights) == p
+            adjusted = [(1+(x-c)*u/variance)/k for x in points]
+            mixture = [(a+b)/2 for a, b in zip(weights, adjusted)]
+            assert min(adjusted) >= 0 and sum(mixture) == 1
+            assert dot(points, mixture) == c+h
+            # Eliminate a dependence on three points, including repeats.
+            while sum(z > 0 for z in mixture) > 2:
+                i, j, l = [a for a, z in enumerate(mixture) if z > 0][:3]
+                d = [0]*k
+                d[i], d[j], d[l] = points[j]-points[l], points[l]-points[i], points[i]-points[j]
+                if not any(d):
+                    d[i], d[j] = 1, -1
+                step = min(z/t for z, t in zip(mixture, d) if t > 0)
+                mixture = [z-step*t for z, t in zip(mixture, d)]
+                assert min(mixture) >= 0 and sum(mixture) == 1
+                assert dot(points, mixture) == c+h
+    # On a bad seed a correct affine identity can have negative weights.
+    points = (-F(1, 128), F(1, 128))
+    u = F(3, 128)
+    assert u <= r*r/(4*radius)
+    adjusted = [(1+x*u/points[1]**2)/2 for x in points]
+    mixture = [(F(1, 2)+a)/2 for a in adjusted]
+    assert adjusted == [-1, 2] and mixture == [-F(1, 4), F(5, 4)]
+    assert dot(points, mixture) == u/2 and sum(mixture) == 1 and min(mixture) < 0
+    # An oblique covariance in two dimensions, tested off its eigenaxes.
+    points = ((-4, -2), (4, 2), (0, 4), (0, -4))
+    for i, j in product(range(-2, 3), repeat=2):
+        u = (F(i, 256), F(j, 256))
+        z = ((10*u[0]-4*u[1])/64, (-4*u[0]+8*u[1])/64)
+        w = [(1+dot(x, z))/4 for x in points]
+        assert min(w) >= 0 and sum(w) == 1
+        assert tuple(dot(row, w) for row in zip(*points)) == u
+    print("Greedy hull contraction and exact affine correction passed")
 
 
 def general_tests():
     transport_check()
+    midpoint_check()
+    hull_recovery_check()
+    angular_check()
+    passive_check()
+    axial_check()
     score_check()
     segment_check()
     brackets_check()
@@ -592,18 +823,20 @@ def truncated_normal_check():
 
 
 def extended_hull_check():
+    # A planar illustration of the fresh-mean identity alone. The anchor
+    # ball hypothesis is tested separately in hull_recovery_check.
     # In the first two coordinates, start with vertices c +/- 2r e_i.
     # The new positive mean allows a point outside their vertical support.
-    p, root_n, root_L = 2**17, 2**32, 9
+    p, root_n, root_L, root_lam = 2**25, 2**28, 9, 5
     r = F(128, p)
-    m, rho = 512*p*root_L**2, F(1, 1024*root_L)
+    m, rho = 512*p*root_L*root_lam, F(1, 1024*root_L)
     assert p*root_n**2 == 2**(root_L**2)
     for sx, sy in product((-1, 1), repeat=2):
-        c = (F(sx*27), F(0))
+        c = (F(sx*3*root_lam), F(0))
         z = (c[0], F(root_n, 2))
         w = (c[0], F(root_n, m))
-        assert (w[1]-c[1])/r == F(65536, 81) > 2
-        mean = (rho*z[0], rho*z[1]+sy*9)
+        assert (w[1]-c[1])/r == F(4096, 45) > 2
+        mean = (rho*z[0], rho*z[1]+sy*root_lam)
         alpha = 2/(m*rho)
         residual = tuple((a-alpha*b)/(1-alpha)-h for a,b,h in zip(w, mean, c))
         assert 0 < alpha < 1 and sum(x*x for x in residual) <= r*r
