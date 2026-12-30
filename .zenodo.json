@@ -3,7 +3,7 @@
   "upload_type": "publication",
   "publication_type": "preprint",
   "publication_date": "2026-12-29",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "license": "cc-by-4.0",
   "creators": [
     {
@@ -15,13 +15,18 @@
       "orcid": "0009-0008-3096-1669"
     }
   ],
-  "description": "Under standard Gaussian measure, a query returns the exact membership bit of a chosen real point. For every fixed 0 < ε < 1/2, distinguishing pointwise convexity from distance at least ε with one-sided error takes O_ε(n^(7/2) log^(9/2)(2n)) adaptive queries and requires exp(Ω_ε(n)) non-adaptive queries, even on compact inputs. The adaptive test returns a queried negative in the hull of at most n+1 queried positives. The non-adaptive and adaptive two-sided upper bounds are O_ε(n^(15/4) log^(5/2)(2n)) and O_ε(n^(7/2) log³(2n)), respectively. The lower bounds are Ω_ε(n²/log⁸ n) and Ω_ε(n/log⁴ n). Known-axis centered quadratic epigraphs with a suitable Frobenius norm bound attain both lower exponents up to logarithms. A sharp Gaussian L² convex approximation inequality has factor 1/√2 for the root mean square Frobenius norm of the negative Hessian. A scalar variance test reduces the cost of matrix estimation, and an exact correction recovers convex hull certificates in polynomial local work with unit-cost real arithmetic, comparisons, square roots and normal and uniform draws. For independent labeled Gaussian samples the logarithm of the one-sided sample cost lies between (3/16)n log n − O_ε(n) and (1/4)n log n + O_ε(n). When far inputs depend only on the radius and the projection onto an unknown subspace of fixed dimension r ≥ 1, this logarithm is (3/16)n log n + O_{ε,r}(n). For radial far inputs it is (1/6)n log n + O_ε(n). Both tests retain perfect acceptance on all convex sets.",
+  "description": "Under standard Gaussian measure, a query returns the exact membership bit of a chosen real point. For every fixed 0 < ε < 1/2, distinguishing pointwise convexity from distance at least ε with one-sided error takes O_ε(n^(7/2) log^(9/2)(2n)) adaptive queries and requires exp(Ω_ε(n)) non-adaptive queries, even on compact inputs. The adaptive test returns a queried negative in the hull of at most n+1 queried positives. The non-adaptive and adaptive two-sided upper bounds are O_ε(n^(15/4) log^(5/2)(2n)) and O_ε(n^(7/2) log³(2n)), respectively. The lower bounds are Ω_ε(n²/log⁸ n) and Ω_ε(n/log⁴ n). Known-axis centered quadratic epigraphs with a suitable Frobenius norm bound attain both lower exponents up to logarithms. A sharp Gaussian L² convex approximation inequality has factor 1/√2 for the root mean square Frobenius norm of the negative Hessian. A scalar variance test reduces the cost of matrix estimation, and an exact correction recovers convex hull certificates in polynomial local work with unit-cost real arithmetic, comparisons, square roots and normal and uniform draws. For independent labeled Gaussian samples the logarithm of the one-sided sample cost lies between (3/16)n log n − O_ε(n) and (1/4)n log n + O_ε(n). When far inputs depend only on the radius and the projection onto an unknown subspace of fixed dimension r ≥ 1, this logarithm is (3/16)n log n + O_{ε,r}(n). For radial far inputs it is (1/6)n log n + O_ε(n). Both tests retain perfect acceptance on all convex sets. The Stage-1 Lean 4 supplement covers the membership lower bounds, the scalar variance estimate and several steps in the transport and sampling arguments.",
   "related_identifiers": [
     {
       "identifier": "https://github.com/zxcipo753/non-adaptive-polynomial-query-gaussian-convexity-testing",
       "scheme": "url",
       "relation": "isSupplementTo",
       "resource_type": "software"
+    },
+    {
+      "identifier": "10.5281/zenodo.25749997",
+      "scheme": "doi",
+      "relation": "isVersionOf"
     }
   ]
 }

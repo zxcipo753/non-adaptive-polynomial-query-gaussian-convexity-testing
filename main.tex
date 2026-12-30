@@ -4245,12 +4245,23 @@ The archived budget proofs concern different schedules. The sharp
 matrix bound, testing guarantees, separation, norm threshold and
 sample bounds are proved analytically here.
 
+\section*{Formalization}
+The accompanying Lean 4 supplement extends the earlier archive.
+It proves Theorems~\ref{thm:null} and~\ref{thm:lower} and the results
+from Lemma~\ref{lem:pilot} through Lemma~\ref{lem:outside}, including
+the scalar pilot and the lower bounds for compact inputs. For the
+other numbered results it proves individual steps. For example, the
+sharp field limit assumes estimates for both transport terms, and
+the time selection in Lemma~\ref{lem:returns} assumes the integrated
+energy and return bounds. The general testers and the adaptivity gap
+still rely on the analytic proofs above.
+
 \section*{Author contributions and use of AI}
 Qian Peng and Peiwei Wu conceived the research program, shaped the
-framework and proof strategy, and take responsibility for the content
-of the paper. AI assistants (Antigravity and Codex) contributed to
-proof exploration, verification scripting, and
-manuscript drafting.
+framework and proof strategy, reviewed and revised the manuscript and the Lean 4 formalization scope,
+and take responsibility for the content of the paper.
+AI assistants (Antigravity and Codex) contributed to proof exploration,
+verification scripting, Lean 4 formalization, and manuscript drafting.
 
 \newpage
 \begin{thebibliography}{99}

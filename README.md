@@ -3,11 +3,11 @@
 Qian Peng and Peiwei Wu · December 29, 2026  
 Corresponding author [Qian Peng](mailto:qianpeng@student.unimelb.edu.au)
 
-[Manuscript source](main.tex) · [Exact checks](verify.py) · [Repository](https://github.com/zxcipo753/non-adaptive-polynomial-query-gaussian-convexity-testing) · [Published manuscript before this revision](https://doi.org/10.5281/zenodo.25777085) · [All archived versions](https://doi.org/10.5281/zenodo.25749997)
+**v1.3.2** · [Manuscript PDF](main.pdf) · [Manuscript source](main.tex) · [Exact checks](verify.py) · [Repository](https://github.com/zxcipo753/non-adaptive-polynomial-query-gaussian-convexity-testing) · [Archived manuscript v1.3.0](https://doi.org/10.5281/zenodo.25777085) · [All archived versions](https://doi.org/10.5281/zenodo.25749997)
 
 For each fixed $0<\varepsilon<1/2$, one-sided testing of Gaussian convexity has a polynomial adaptive query bound and an exponential non-adaptive lower bound. The gap holds even on compact inputs. The tests use paired ray measurements and a sharp inequality for convex approximation. With independent labeled Gaussian examples, radial far inputs and far inputs depending additionally on a single projection have different leading terms in the logarithm of the one-sided sample cost.
 
-This source revision keeps the original title and date. It sharpens the Hessian inequality, uses a scalar variance test to reduce the cost of matrix estimation, gives polynomial local work for the three general membership tests in an exact real model and determines the leading sample exponents under two symmetry assumptions. The archived PDF linked above covers the preceding results. The present source package contains no PDF.
+The PDF and source include a formalization section describing the accompanying Stage-1 proofs. The numbered statements, mathematical arguments and finite verifier agree with [v1.3.1](https://github.com/zxcipo753/non-adaptive-polynomial-query-gaussian-convexity-testing/tree/9836aa52af3b68339ead85c35ae49f6d692a06f7).
 
 ## Which observations are available?
 
@@ -68,12 +68,12 @@ Sections 11–14 compare epigraph distance with negative spectral energy, bound 
 
 ## Reproducing the finite checks
 
-Use Python 3.8 or later, with assertions enabled. The script needs only the standard library. The manuscript is a self-contained LaTeX file with an embedded bibliography. Run these commands from the source directory, with Tectonic available for the last command.
+Use Python 3.8 or later, with assertions enabled. The script needs only the standard library. The manuscript is a self-contained LaTeX file with an embedded bibliography. Run these commands from the source directory, with Tectonic and its cached TeX resources available for the last command.
 
 ~~~sh
 shasum -a 256 -c SHA256SUMS.txt
-python3 -B -W error verify.py
-SOURCE_DATE_EPOCH=1798502400 TZ=UTC tectonic -Z deterministic-mode main.tex
+python3 -IB -W error verify.py
+SOURCE_DATE_EPOCH=0 tectonic --only-cached -Z deterministic-mode main.tex
 ~~~
 
 The checks cover finite algebraic identities, rounded query counts, exponent comparisons, pilot thresholds, weight recovery, interpolation, grid searches, shell discrepancy, angular exponents, triple mixtures, projected corrections and scalar inequalities in the heat argument. They do not execute the full randomized testers or establish the analytic or asymptotic claims.
@@ -89,11 +89,20 @@ print(counts[2:])
 
 These are conservative deterministic caps for the general algorithms. They are extremely large even at moderate dimension. They do not incorporate the separate one-dimensional shortcut.
 
-## Scope of the archived Lean 4 proofs
+## Stage-1 Lean 4 supplement
 
-The [Stage-1 archive](https://zenodo.org/records/25761664) is pinned to the earlier manuscript and verifier distributed with it. It proves three statements that remain unchanged here. Theorem 4 is the null-set obstruction, Lemma 18 gives existence of matched laws by a different interpolation, and Lemma 22 gives the block-and-trace simulation. The archive records partial results for eight other statements and no direct proof for twelve of the original twenty-three. Its scope file and hash checks refer to those original files.
+The companion archive `Gaussian-lean4-stage1-v132.tar.gz` contains proofs of Theorems 4 and 5 and results 16–23. These include the revised scalar pilot, the compact-input lower bounds and the worst-case bound for linear measurements. The other fifteen results have partial proofs. The general testing guarantees, the adaptivity separation, the full sharp transport argument, the specified quadratic norm cap and the passive sample bounds rely on the manuscript. In particular, the formal time selection in Lemma 25 assumes both integrated estimates.
 
-In particular the archived schedules differ from the present ones. The full transport argument, the $L^2$ extension, the tester guarantees, the separation, the norm threshold, the sample bounds of Theorem 24 and the heat estimate of Lemma 25 are analytic. The archived dilation identity covers the shifted endpoints. The Gaussian likelihood bounds and the selection argument are proved in the manuscript.
+Extract the archive beside the paper files in a clean directory. It creates `Gaussian-lean4-stage1-v132/`. From the paper directory, run the following commands with Python 3.10 or later on a Unix system with XZ installed.
+
+~~~sh
+tar -xzf Gaussian-lean4-stage1-v132.tar.gz
+(cd Gaussian-lean4-stage1-v132 && shasum -a 256 -c SHA256SUMS)
+python3 -IB -W error Gaussian-lean4-stage1-v132/scope_audit.py main.tex
+python3 -IB -W error Gaussian-lean4-stage1-v132/validate.py .
+~~~
+
+The scope audit matches the manuscript, statement ranges and recorded types to the reviewed scope in `SCOPE.md`. The validator checks the supplied evidence and repeats the finite computations. Both scripts recognize the exact v1.3.1 and v1.3.2 texts. The [earlier Lean archive](https://doi.org/10.5281/zenodo.25761664) has its own reference files and narrower proof coverage.
 
 ## Title history
 
